@@ -5,12 +5,15 @@ include(${QT_USE_FILE})
 include_directories(${DISPLAYDRIVER_INCLUDE_DIR} ${PostgreSQL_INCLUDE_DIR})
 
 qt_wrap_cpp(PlayerWraps WRAPPED_FILES
-	display.h
+	lcddisplay.h
 )
 
+qt4_add_resources(RESOURCE_FILES res/resources.qrc)
+
 add_executable(carplayer
-	display.cpp
+	lcddisplay.cpp
 	main.cpp
+	${RESOURCE_FILES}
 	${WRAPPED_FILES}
 )
 

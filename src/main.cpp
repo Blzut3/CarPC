@@ -2,10 +2,8 @@
 #include <QCoreApplication>
 #include <QTimer>
 
-#include "display.h"
+#include "lcddisplay.h"
 #include "picoLCD.h"
-
-unsigned char displayBuffer[SCREEN_W*SCREEN_H];
 
 int main(int argc, char* argv[])
 {
@@ -19,7 +17,7 @@ int main(int argc, char* argv[])
 	assert(qApp);
 
 	{
-		Display::startDisplay();
+		LCDDisplay::startDisplay();
 
 		qApp->exec();
 	}
