@@ -4,8 +4,14 @@ include(${QT_USE_FILE})
 
 include_directories(${DISPLAYDRIVER_INCLUDE_DIR} ${PostgreSQL_INCLUDE_DIR})
 
+qt_wrap_cpp(PlayerWraps WRAPPED_FILES
+	display.h
+)
+
 add_executable(carplayer
+	display.cpp
 	main.cpp
+	${WRAPPED_FILES}
 )
 
 target_link_libraries(carplayer displaydriver vlc pulse ${PostgreSQL_LIBRARY} ${QT_LIBRARIES})

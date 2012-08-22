@@ -34,8 +34,8 @@ void Emulator::paintEvent(QPaintEvent *event)
 	QPainter painter(this);
 	QImage image(d->buffer, SCREEN_W, SCREEN_H, SCREEN_W, QImage::Format_Indexed8);
 	image.setNumColors(2);
-	image.setColor(0, qRgb(255, 255, 255));
-	image.setColor(1, qRgb(0, 0, 0));
+	image.setColor(0, qRgb(127, 203, 229));
+	image.setColor(1, qRgb(0, 102, 202));
 	painter.drawImage(QRect(QPoint(0,0), size()), image);
 }
 

@@ -197,77 +197,73 @@ int drv_pLG_close(void)
     return 0;
 }
 
-static void drv_pLG_update_img()
+// crow = 0-3 ccol = 0-7
+static void drv_pLG_update_img(unsigned char cs, unsigned char line)
 {
 	unsigned char cmd3[64] = { OUT_REPORT_CMD_DATA }; /* send command + data */
 	unsigned char cmd4[64] = { OUT_REPORT_DATA };     /* send data only */
 	
 	int index, bit, x, y;
-	unsigned char cs, line;
 	unsigned char pixel;
 	
-	for (cs = 0; cs < 4; cs++)
-	{
-		unsigned char chipsel = (cs << 2);//chipselect
-		for (line = 0; line < 8; line++)
-		{
-			//ha64_1.setHIDPkt(OUT_REPORT_CMD_DATA, 8+3+32, 8, chipsel, 0x02, 0x00, 0x00, 0xb8|j, 0x00, 0x00, 0x40);
-			cmd3[0]=OUT_REPORT_CMD_DATA;
-			cmd3[1]=chipsel;
-			cmd3[2]=0x02;
-			cmd3[3]=0x00;
-			cmd3[4]=0x00;
-			cmd3[5]=0xb8|line;
-			cmd3[6]=0x00;
-			cmd3[7]=0x00;
-			cmd3[8]=0x40;
-			cmd3[9]=0x00;
-			cmd3[10]=0x00;
-			cmd3[11]=32;
-			
-			//ha64_2.setHIDPkt(OUT_REPORT_DATA, 4+32, 4, chipsel | 0x01, 0x00, 0x00, 32);
-			
-			cmd4[0]= OUT_REPORT_DATA;
-			cmd4[1]= chipsel | 0x01;
-			cmd4[2]= 0x00;
-			cmd4[3]= 0x00;
-			cmd4[4]= 32;
+	unsigned char chipsel = (cs << 2);//chipselect
+	// Updates 64 columns and 8 rows (approx 5ms)
 
-			for (index = 0; index < 32; index++)
-			{
-			    pixel = 0x00;
-                            
-			    for (bit = 0; bit < 8; bit ++)
-			    {
-				x = cs * 64 + index;
-				y = (line * 8 + bit + 0) % SCREEN_H;
-				
-                                if( pLG_framebuffer[y * 256 + x] ^ inverted )
-				    pixel |= (1 << bit);
-			    }
-			    cmd3[12 + index] = pixel;
-			}
-                        
-                        for (index = 32; index < 64; index++)
-                        {
-                                pixel = 0x00;
-                            
-                                for (bit = 0; bit < 8; bit ++)
-                                {
-                                        x = cs * 64 + index;
-                                        y = (line * 8 + bit + 0) % SCREEN_H;
-                                        if( pLG_framebuffer[y * 256 + x] ^ inverted )
-                                                pixel |= (1 << bit);
-                                }
-                                	
-                                cmd4[5 + (index - 32)] = pixel;
-                        }
-		
-			drv_pLG_send(cmd3, 44);
-			drv_pLG_send(cmd4, 38);
-		}
-	}
+	//ha64_1.setHIDPkt(OUT_REPORT_CMD_DATA, 8+3+32, 8, chipsel, 0x02, 0x00, 0x00, 0xb8|j, 0x00, 0x00, 0x40);
+	cmd3[0]=OUT_REPORT_CMD_DATA;
+	cmd3[1]=chipsel;
+	cmd3[2]=0x02;
+	cmd3[3]=0x00;
+	cmd3[4]=0x00;
+	cmd3[5]=0xb8|line;
+	cmd3[6]=0x00;
+	cmd3[7]=0x00;
+	cmd3[8]=0x40;
+	cmd3[9]=0x00;
+	cmd3[10]=0x00;
+	cmd3[11]=32;
 	
+	//ha64_2.setHIDPkt(OUT_REPORT_DATA, 4+32, 4, chipsel | 0x01, 0x00, 0x00, 32);
+	
+	cmd4[0]= OUT_REPORT_DATA;
+	cmd4[1]= chipsel | 0x01;
+	cmd4[2]= 0x00;
+	cmd4[3]= 0x00;
+	cmd4[4]= 32;
+
+	for (index = 0; index < 32; index++)
+	{
+		pixel = 0x00;
+					
+		for (bit = 0; bit < 8; bit ++)
+		{
+			x = cs * 64 + index;
+			y = (line * 8 + bit + 0) % SCREEN_H;
+		
+			if( pLG_framebuffer[y * 256 + x] ^ inverted )
+			pixel |= (1 << bit);
+		}
+		cmd3[12 + index] = pixel;
+	}
+				
+	for (index = 32; index < 64; index++)
+	{
+		pixel = 0x00;
+	
+		for (bit = 0; bit < 8; bit ++)
+		{
+			x = cs * 64 + index;
+			y = (line * 8 + bit + 0) % SCREEN_H;
+			if( pLG_framebuffer[y * 256 + x] ^ inverted )
+					pixel |= (1 << bit);
+		}
+			
+		cmd4[5 + (index - 32)] = pixel;
+	}
+
+	drv_pLG_send(cmd3, 44);
+	drv_pLG_send(cmd4, 38);
+
 	//drv_pLG_clear();
 }
 
@@ -284,8 +280,13 @@ void drv_pLG_blit(const unsigned char * const buffer,
     for (r = row; r < row + height; r++) {
 		memcpy(pLG_framebuffer + r*256 + col, buffer + r*256 + col, width);
     }
-    
-    drv_pLG_update_img();
+
+    // Update only the chips that need to be updated
+    for(c = col/64; c < (col+width+63)/64;c++) {
+		for (r = row/8; r < (row+height+7)/8;r++) {
+			drv_pLG_update_img(c, r);
+		}
+	}
 }
 
 
@@ -452,7 +453,7 @@ int drv_pLG_start()
 #endif
     if (sscanf(s, "%dx%d", &cols, &rows) != 2 || rows < 1 || cols < 1) {
 	error("%s: bad Size '%s'", Name, s);
-	free(s);
+	//free(s);
 	return -1;
     }
 
