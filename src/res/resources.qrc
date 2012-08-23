@@ -2,5 +2,8 @@
 <RCC version="1.0">
 	<qresource>
 		<file>logo.png</file>
+		<file>cdin.png</file>
+		<file>btconn.png</file>
+		<file>volume.png</file>
 	</qresource>
 </RCC>

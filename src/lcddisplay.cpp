@@ -13,7 +13,7 @@
 
 struct LCDDisplay::Private
 {
-	QFont font;
+	QFont font[2];
 	QTimer refresher;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
@@ -26,8 +26,10 @@ LCDDisplay::LCDDisplay() : d(new Private())
 {
 	assert(LCDDisplay::WIDTH == SCREEN_W && LCDDisplay::HEIGHT == SCREEN_H);
 
-	d->font = QFont("Helvetica", 12, QFont::Bold);
-	d->font.setCapitalization(QFont::SmallCaps);
+	d->font[0] = QFont("Helvetica", 12, QFont::Bold);
+	d->font[0].setCapitalization(QFont::SmallCaps);
+	d->font[1] = QFont("Times", 24, QFont::Bold);
+	d->font[1].setCapitalization(QFont::SmallCaps);
 
 	connect(&d->refresher, SIGNAL(timeout()), SLOT(update()));
 	d->refresher.setInterval(1000/TARGET_FRAMERATE);
@@ -64,43 +66,56 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y,
 		const uchar* line = image.scanLine(y);
 		for(x = 0;x < w;x += 8)
 		{
+			unsigned char value = *line++;
+			if(w-x < 8)
+				value >>= 8-(w-x);
+
 			if(masked)
 			{
 				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
 				{
-					if(((*line)>>i)&1)
-						*out++ ^= 1;
-					else
+					if((value>>i)&1)
 						++out;
+					else
+						*out++ ^= 1;
 				}
 			}
 			else
 			{
 				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
-					*out++ = ((*line)>>i)&1;
+					*out++ = !((value>>i)&1);
 			}
-			++line;
 		}
 		out = (rowStart += WIDTH);
 	}
 }
 
-void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y)
+void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y, FontType fontType, TextAlignment align)
 {
-	QFontMetrics metrics(d->font);
+	QFontMetrics metrics(d->font[fontType]);
 
 	const unsigned int width = metrics.boundingRect(text).width();
-	const unsigned int height = 12;
+	const unsigned int height = d->font[fontType].pointSize();
 
 	QImage image(width, height, QImage::Format_Mono);
-	image.fill(qRgb(0, 0, 0));
+	image.fill(qRgb(255, 255, 255));
 
 	QPainter painter(&image);
-	painter.setPen(qRgb(255, 255, 255));
-	painter.setFont(d->font);
+	painter.setFont(d->font[fontType]);
 	painter.drawText(0, height, text);
 
-	drawImage(image, x, y);
+	switch(align)
+	{
+		default: break;
+		case ALIGN_RIGHT:
+			x -= width;
+			break;
+		case ALIGN_CENTER:
+			x -= width/2;
+			break;
+	}
+
+	drawImage(image, x, y, true);
 }
 
 void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color)

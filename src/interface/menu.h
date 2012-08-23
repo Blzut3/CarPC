@@ -10,4 +10,5 @@ class Menu : public Interface::Page
 {
 public:
 	void draw();
+	QString title() const;
 };

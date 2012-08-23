@@ -2,6 +2,7 @@
 #include "interface/menu.h"
 #include "lcddisplay.h"
 
+#include <QIcon>
 #include <QLinkedList>
 
 struct Interface::Private
@@ -29,8 +30,15 @@ void Interface::draw()
 
 	display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
 	display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
-	display.drawText("Main Menu", 0, 0);
+
+	QImage icon(":/btconn.png");
+	display.drawImage(icon, LCDDisplay::WIDTH-12, 0);
 
 	if(!d->pages.isEmpty())
-		d->pages.last()->draw();
+	{
+		Page &currentPage = *d->pages.last();
+
+		display.drawText(currentPage.title(), 0, 0);
+		currentPage.draw();
+	}
 }

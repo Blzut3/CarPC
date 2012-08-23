@@ -1,5 +1,7 @@
 #pragma once
 
+class QString;
+
 /**
  * Interface manager. Keeps track of the stack and serves as a starting point
  * for drawing. Also handles drawing info above and below the pages.
@@ -13,6 +15,7 @@ public:
 		virtual ~Page() {}
 
 		virtual void draw()=0;
+		virtual QString title() const=0;
 	};
 
 	static const unsigned int INFO_MARGINS = 13;
