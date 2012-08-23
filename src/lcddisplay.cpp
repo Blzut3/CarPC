@@ -1,25 +1,33 @@
 #include "lcddisplay.h"
 #include "picoLCD.h"
 
+#include <cassert>
 #include <QDebug>
 #include <QImage>
+#include <QFont>
+#include <QFontMetrics>
+#include <QPainter>
 #include <QTimer>
 
 #define TARGET_FRAMERATE 8
 
 struct LCDDisplay::Private
 {
+	QFont font;
 	QTimer refresher;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
 };
 
-static LCDDisplay *instance;
-static unsigned char buffer[SCREEN_W*SCREEN_H];
+LCDDisplay *LCDDisplay::staticInstance = NULL;
+static unsigned char buffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 
-LCDDisplay::LCDDisplay()
+LCDDisplay::LCDDisplay() : d(new Private())
 {
-	d = new Private();
+	assert(LCDDisplay::WIDTH == SCREEN_W && LCDDisplay::HEIGHT == SCREEN_H);
+
+	d->font = QFont("Helvetica", 12, QFont::Bold);
+	d->font.setCapitalization(QFont::SmallCaps);
 
 	connect(&d->refresher, SIGNAL(timeout()), SLOT(update()));
 	d->refresher.setInterval(1000/TARGET_FRAMERATE);
@@ -36,7 +44,7 @@ LCDDisplay::~LCDDisplay()
 	delete d;
 }
 
-void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y)
+void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y, bool masked)
 {
 	QImage image(source);
 
@@ -44,7 +52,7 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y)
 	if(image.format() != QImage::Format_Mono)
 		image.convertToFormat(QImage::Format_Mono);
 
-	unsigned char* rowStart = &buffer[(y*SCREEN_W)+x];
+	unsigned char* rowStart = &buffer[(y*WIDTH)+x];
 	unsigned char* out = rowStart;
 	const unsigned int w = image.width();
 	const unsigned int h = image.height();
@@ -56,29 +64,64 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y)
 		const uchar* line = image.scanLine(y);
 		for(x = 0;x < w;x += 8)
 		{
-			for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
-				*out++ = ((*line)>>i)&1;
+			if(masked)
+			{
+				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
+				{
+					if(((*line)>>i)&1)
+						*out++ ^= 1;
+					else
+						++out;
+				}
+			}
+			else
+			{
+				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
+					*out++ = ((*line)>>i)&1;
+			}
 			++line;
 		}
-		out = (rowStart += SCREEN_W);
+		out = (rowStart += WIDTH);
 	}
+}
+
+void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y)
+{
+	QFontMetrics metrics(d->font);
+
+	const unsigned int width = metrics.boundingRect(text).width();
+	const unsigned int height = 12;
+
+	QImage image(width, height, QImage::Format_Mono);
+	image.fill(qRgb(0, 0, 0));
+
+	QPainter painter(&image);
+	painter.setPen(qRgb(255, 255, 255));
+	painter.setFont(d->font);
+	painter.drawText(0, height, text);
+
+	drawImage(image, x, y);
 }
 
 void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color)
 {
+	if(x1 >= WIDTH)
+		x1 = WIDTH-1;
+	if(y1 >= HEIGHT)
+		y1 = HEIGHT-1;
+	if(x2 >= WIDTH)
+		x2 = WIDTH-1;
+	if(y2 >= HEIGHT)
+		y2 = HEIGHT-1;
+
 	makeDirty(x1, y1, x2, y2);
 
-	unsigned char* rowStart = &buffer[(y1*SCREEN_W)+x1];
-	for(unsigned int y = y2-y1;y-- > 0;)
+	unsigned char* rowStart = &buffer[(y1*WIDTH)+x1];
+	for(unsigned int y = y2-y1+1;y-- > 0;)
 	{
 		memset(rowStart, color, x2-x1);
-		rowStart += SCREEN_W;
+		rowStart += WIDTH;
 	}
-}
-
-LCDDisplay &LCDDisplay::instance()
-{
-	return *::instance;
 }
 
 void LCDDisplay::makeDirty(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2)
@@ -92,13 +135,13 @@ void LCDDisplay::makeDirty(unsigned short x1, unsigned short y1, unsigned short 
 
 void LCDDisplay::startDisplay()
 {
-	::instance = new LCDDisplay();
+	staticInstance = new LCDDisplay();
 }
 
 void LCDDisplay::update()
 {
 	// Check to see if there has been anything drawn
-	if(d->dirtyx1 == d->dirtyx2 || d->dirtyy1 == d->dirtyy2)
+	if((d->dirtyx1|d->dirtyx2|d->dirtyy1|d->dirtyy2) == 0)
 		return;
 
 	drv_pLG_blit(buffer, d->dirtyx1, d->dirtyy1, d->dirtyx2-d->dirtyx1, d->dirtyy2-d->dirtyy1);

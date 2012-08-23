@@ -1,0 +1,36 @@
+#include "interface/interface.h"
+#include "interface/menu.h"
+#include "lcddisplay.h"
+
+#include <QLinkedList>
+
+struct Interface::Private
+{
+	QLinkedList<Page *> pages;
+};
+
+Interface::Interface() : d(new Private())
+{
+	LCDDisplay::instance().fillRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
+
+	d->pages.append(new Menu());
+}
+
+Interface::~Interface()
+{
+	foreach(Page *page, d->pages)
+		delete page;
+	delete d;
+}
+
+void Interface::draw()
+{
+	LCDDisplay &display = LCDDisplay::instance();
+
+	display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
+	display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
+	display.drawText("Main Menu", 0, 0);
+
+	if(!d->pages.isEmpty())
+		d->pages.last()->draw();
+}

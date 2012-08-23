@@ -1,0 +1,28 @@
+#pragma once
+
+/**
+ * Interface manager. Keeps track of the stack and serves as a starting point
+ * for drawing. Also handles drawing info above and below the pages.
+ */
+class Interface
+{
+public:
+	class Page
+	{
+	public:
+		virtual ~Page() {}
+
+		virtual void draw()=0;
+	};
+
+	static const unsigned int INFO_MARGINS = 13;
+
+	Interface();
+	~Interface();
+
+	void draw();
+
+private:
+	struct Private;
+	Private *d;
+};
