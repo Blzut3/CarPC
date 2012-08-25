@@ -1,5 +1,5 @@
 #include <cassert>
-#include <QCoreApplication>
+#include <QApplication>
 #include <QTimer>
 
 #include "uicontroller.h"
@@ -13,7 +13,7 @@ int main(int argc, char* argv[])
 	if(!qApp)
 	{
 		freeApp = true;
-		QCoreApplication *app = new QCoreApplication(argc, argv);
+		QApplication *app = new QApplication(argc, argv, false);
 	}
 	assert(qApp);
 
