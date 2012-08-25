@@ -7,6 +7,8 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QPainter>
+#include <QRect>
+#include <QStack>
 #include <QTimer>
 
 #define TARGET_FRAMERATE 8
@@ -15,6 +17,7 @@ struct LCDDisplay::Private
 {
 	QFont font[2];
 	QTimer refresher;
+	QStack<QRect> clip;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
 };
@@ -35,6 +38,7 @@ LCDDisplay::LCDDisplay() : d(new Private())
 	d->refresher.setInterval(1000/TARGET_FRAMERATE);
 	d->refresher.start();
 
+	d->clip.push(QRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT));
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
 
 	QImage logo(":/logo.png");
@@ -48,31 +52,43 @@ LCDDisplay::~LCDDisplay()
 
 void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y, bool masked)
 {
+	const QRect &clip = d->clip.top();
 	QImage image(source);
 
 	// Ensure 1bpp
 	if(image.format() != QImage::Format_Mono)
 		image.convertToFormat(QImage::Format_Mono);
 
-	unsigned char* rowStart = &buffer[(y*WIDTH)+x];
+	const unsigned int w = x+image.width() <= clip.right() ? image.width() : qMax<int>(0, clip.right()+1-x);
+	const unsigned int h = y+image.height() <= clip.bottom() ? image.height() : qMax<int>(0, clip.bottom()+1-y);
+	const unsigned int startX = qMax<int>(clip.left(), x);
+	const unsigned int startY = qMax<int>(clip.top(), y);
+	if(w == 0 || h == 0)
+		return;
+	unsigned char* rowStart = &buffer[(startY*WIDTH)+startX];
 	unsigned char* out = rowStart;
-	const unsigned int w = image.width();
-	const unsigned int h = image.height();
 
 	makeDirty(x, y, x+w, y+h);
 
-	for(y = 0;y < h;++y)
+	for(unsigned int py = startY-y;py < h;++py)
 	{
-		const uchar* line = image.scanLine(y);
-		for(x = 0;x < w;x += 8)
+		const uchar* line = image.scanLine(py);
+		for(unsigned int px = 0;px < w;px += 8)
 		{
 			unsigned char value = *line++;
-			if(w-x < 8)
-				value >>= 8-(w-x);
+			unsigned short i = 8;
+			unsigned short iStop = 0;
+			if(w-px < 8)
+			{
+				i = w-px;
+				value >>= 8-i;
+			}
+			if(px < startX-x)
+				iStop = (startX-x)%8;
 
 			if(masked)
 			{
-				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
+				while(i-- > iStop)
 				{
 					if((value>>i)&1)
 						++out;
@@ -82,7 +98,7 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y,
 			}
 			else
 			{
-				for(unsigned short i = qMin<unsigned short>(8, w-x);i-- > 0;)
+				while(i-- > iStop)
 					*out++ = !((value>>i)&1);
 			}
 		}
@@ -120,21 +136,32 @@ void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y, F
 
 void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color)
 {
-	if(x1 >= WIDTH)
-		x1 = WIDTH-1;
-	if(y1 >= HEIGHT)
-		y1 = HEIGHT-1;
-	if(x2 >= WIDTH)
-		x2 = WIDTH-1;
-	if(y2 >= HEIGHT)
-		y2 = HEIGHT-1;
+	const QRect &clip = d->clip.top();
+
+	// Adjust so we're within the clipping rectangle
+	if(x1 > clip.right())
+		x1 = clip.right();
+	else if(x1 < clip.left())
+		x1 = clip.left();
+	if(x2 > clip.right())
+		x2 = clip.right();
+	else if(x2 < clip.left())
+		x2 = clip.left();
+	if(y1 > clip.bottom())
+		y1 = clip.bottom();
+	else if(y1 < clip.top())
+		y1 = clip.top();
+	if(y2 > clip.bottom())
+		y2 = clip.bottom();
+	else if(y2 < clip.top())
+		y2 = clip.top();
 
 	makeDirty(x1, y1, x2, y2);
 
 	unsigned char* rowStart = &buffer[(y1*WIDTH)+x1];
 	for(unsigned int y = y2-y1+1;y-- > 0;)
 	{
-		memset(rowStart, color, x2-x1);
+		memset(rowStart, color, x2-x1+1);
 		rowStart += WIDTH;
 	}
 }
@@ -146,6 +173,17 @@ void LCDDisplay::makeDirty(unsigned short x1, unsigned short y1, unsigned short 
 
 	d->dirtyy1 = qMin(y1, d->dirtyy1);
 	d->dirtyy2 = qMax(y2, d->dirtyy2);
+}
+
+void LCDDisplay::popClip()
+{
+	d->clip.pop();
+}
+
+void LCDDisplay::pushClip(const QRect &rect)
+{
+	const QRect &currentClip = d->clip.top();
+	d->clip.push(rect.intersected(currentClip));
 }
 
 void LCDDisplay::startDisplay()

@@ -59,7 +59,7 @@ void Menu::draw()
 	for(unsigned int i = 0;i < mdl->count();++i)
 	{
 		const QString &label = mdl->item(i)->name();
-		display.drawText(label, INDEX_WIDTH, y);
+		display.drawText(label, INDEX_WIDTH+1, y);
 		y += 13;
 
 		if(i == 0)

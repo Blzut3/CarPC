@@ -37,7 +37,11 @@ void Interface::draw()
 		Page &currentPage = *d->pages.last();
 
 		display.drawText(currentPage.title(), 0, 0);
+
+		// Ensure our pages don't write over the info areas
+		display.pushClip(QRect(0, INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-2*INFO_MARGINS-1));
 		currentPage.draw();
+		display.popClip();
 	}
 }
 

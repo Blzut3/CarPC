@@ -3,6 +3,7 @@
 #include <QObject>
 
 class QImage;
+class QRect;
 
 /**
  * Display buffer handler. Manages the content of the LCD and tells the driver
@@ -38,6 +39,16 @@ public:
 	void drawImage(const QImage &image, unsigned int x, unsigned int y, bool masked=false);
 	void drawText(const QString &text, unsigned int x, unsigned int y, FontType fontType=SMALLFONT, TextAlignment align=ALIGN_LEFT);
 	void fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color);
+	/**
+	 * Pops the clipping stack.
+	 */
+	void popClip();
+	/**
+	 * Pushes the clipping rect onto the stack. This rect will respect all
+	 * clipping already set on the stack. (In otherwords everything will be
+	 * clipped to the intersection of the current clip and the new one.)
+	 */
+	void pushClip(const QRect &rect);
 
 	static inline LCDDisplay &instance() { return *staticInstance; }
 	static void startDisplay();
