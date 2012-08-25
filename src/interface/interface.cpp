@@ -13,8 +13,6 @@ struct Interface::Private
 Interface::Interface() : d(new Private())
 {
 	LCDDisplay::instance().fillRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
-
-	d->pages.append(new Menu());
 }
 
 Interface::~Interface()
@@ -41,4 +39,9 @@ void Interface::draw()
 		display.drawText(currentPage.title(), 0, 0);
 		currentPage.draw();
 	}
+}
+
+void Interface::pushPage(Page *page)
+{
+	d->pages.append(page);
 }

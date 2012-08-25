@@ -2,7 +2,7 @@
 #include <QCoreApplication>
 #include <QTimer>
 
-#include "interface/interface.h"
+#include "uicontroller.h"
 #include "lcddisplay.h"
 #include "picoLCD.h"
 
@@ -19,8 +19,7 @@ int main(int argc, char* argv[])
 
 	{
 		LCDDisplay::startDisplay();
-		Interface interface;
-		interface.draw();
+		UIController::startController();
 
 		qApp->exec();
 	}

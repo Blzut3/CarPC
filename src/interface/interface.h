@@ -15,6 +15,7 @@ public:
 		virtual ~Page() {}
 
 		virtual void draw()=0;
+		virtual void inputPadSwipe(int velx, int vely) {}
 		virtual QString title() const=0;
 	};
 
@@ -24,6 +25,7 @@ public:
 	~Interface();
 
 	void draw();
+	void pushPage(Page *page);
 
 private:
 	struct Private;
