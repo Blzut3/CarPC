@@ -36,9 +36,9 @@ public:
 	LCDDisplay();
 	~LCDDisplay();
 
-	void drawImage(const QImage &image, unsigned int x, unsigned int y, bool masked=false);
-	void drawText(const QString &text, unsigned int x, unsigned int y, FontType fontType=SMALLFONT, TextAlignment align=ALIGN_LEFT);
-	void fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color);
+	void drawImage(const QImage &image, int x, int y, bool masked=false);
+	void drawText(const QString &text, int x, int y, FontType fontType=SMALLFONT, TextAlignment align=ALIGN_LEFT);
+	void fillRect(int x1, int y1, int x2, int y2, bool color);
 	/**
 	 * Pops the clipping stack.
 	 */
@@ -55,6 +55,9 @@ public:
 
 public slots:
 	void update();
+
+signals:
+	void vsync();
 
 protected:
 	void makeDirty(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2);

@@ -2,6 +2,7 @@
 
 #include <QObject>
 
+#include "mouse.h"
 #include "interface/interface.h"
 
 class AbstractMenuItemModel;
@@ -33,6 +34,8 @@ public:
 
 	void draw();
 	AbstractMenuItemModel *model() const;
+	void mouseButtonPressed(Mouse::Button button);
+	void mouseMoved(qint8 x, qint8 y);
 	QString title() const;
 	void setModel(AbstractMenuItemModel *model);
 

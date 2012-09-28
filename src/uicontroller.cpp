@@ -1,18 +1,28 @@
+#include "lcddisplay.h"
+#include "mouse.h"
 #include "uicontroller.h"
 #include "interface/interface.h"
 #include "interface/menu.h"
 #include "interface/menumodel.h"
 
+#include <QDebug>
 #include <QStringList>
+
+UIController *UIController::staticInstance;
 
 struct UIController::Private
 {
+	Private() : mouse("/dev/input/mice") {}
+
 	Interface interface;
 	Menu *mainMenu;
+	Mouse mouse;
 };
 
 UIController::UIController() : d(new Private())
 {
+	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
+
 	d->mainMenu = new Menu(QObject::tr("Main Menu"));
 
 	QStringList mainMenuItems;
@@ -30,6 +40,15 @@ UIController::~UIController()
 {
 }
 
+void UIController::doAnimations()
+{
+	quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
+	quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
+	d->mainMenu->mouseMoved(x, y);
+
+	d->interface.draw(true);
+}
+
 void UIController::start()
 {
 	d->interface.draw();
@@ -37,7 +56,7 @@ void UIController::start()
 
 void UIController::startController()
 {
-	UIController controller;
+	staticInstance = new UIController();
 
-	controller.start();
+	staticInstance->start();
 }

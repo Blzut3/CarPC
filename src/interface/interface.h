@@ -24,7 +24,7 @@ public:
 	Interface();
 	~Interface();
 
-	void draw();
+	void draw(bool noInterface=false);
 	void pushPage(Page *page);
 
 private:

@@ -50,7 +50,7 @@ LCDDisplay::~LCDDisplay()
 	delete d;
 }
 
-void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y, bool masked)
+void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
 {
 	const QRect &clip = d->clip.top();
 	QImage image(source);
@@ -63,7 +63,7 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y,
 	const unsigned int h = y+image.height() <= clip.bottom() ? image.height() : qMax<int>(0, clip.bottom()+1-y);
 	const unsigned int startX = qMax<int>(clip.left(), x);
 	const unsigned int startY = qMax<int>(clip.top(), y);
-	if(w == 0 || h == 0)
+	if(w == 0 || h == 0 || int(x+w) <= clip.left() || int(y+h) <= clip.top())
 		return;
 	unsigned char* rowStart = &buffer[(startY*WIDTH)+startX];
 	unsigned char* out = rowStart;
@@ -106,7 +106,7 @@ void LCDDisplay::drawImage(const QImage &source, unsigned int x, unsigned int y,
 	}
 }
 
-void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y, FontType fontType, TextAlignment align)
+void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, TextAlignment align)
 {
 	QFontMetrics metrics(d->font[fontType]);
 
@@ -134,7 +134,7 @@ void LCDDisplay::drawText(const QString &text, unsigned int x, unsigned int y, F
 	drawImage(image, x, y, true);
 }
 
-void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, unsigned int y2, bool color)
+void LCDDisplay::fillRect(int x1, int y1, int x2, int y2, bool color)
 {
 	const QRect &clip = d->clip.top();
 
@@ -156,7 +156,7 @@ void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, uns
 	else if(y2 < clip.top())
 		y2 = clip.top();
 
-	makeDirty(x1, y1, x2, y2);
+	makeDirty(x1, y1, x2+1, y2+1);
 
 	unsigned char* rowStart = &buffer[(y1*WIDTH)+x1];
 	for(unsigned int y = y2-y1+1;y-- > 0;)
@@ -168,6 +168,7 @@ void LCDDisplay::fillRect(unsigned int x1, unsigned int y1, unsigned int x2, uns
 
 void LCDDisplay::makeDirty(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2)
 {
+	assert(x1 <= LCDDisplay::WIDTH && x2 <= LCDDisplay::WIDTH && y1 <= LCDDisplay::HEIGHT && y2 <= LCDDisplay::HEIGHT);
 	d->dirtyx1 = qMin(x1, d->dirtyx1);
 	d->dirtyx2 = qMax(x2, d->dirtyx2);
 
@@ -195,9 +196,14 @@ void LCDDisplay::update()
 {
 	// Check to see if there has been anything drawn
 	if((d->dirtyx1|d->dirtyx2|d->dirtyy1|d->dirtyy2) == 0)
+	{
+		emit vsync();
 		return;
+	}
 
 	drv_pLG_blit(buffer, d->dirtyx1, d->dirtyy1, d->dirtyx2-d->dirtyx1, d->dirtyy2-d->dirtyy1);
 
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
+
+	emit vsync();
 }
