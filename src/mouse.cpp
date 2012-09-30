@@ -12,6 +12,7 @@ struct Mouse::Private
 	QFile device;
 	MouseDeviceReader *reader;
 	Mouse::Data oldData;
+	bool hasMoved;
 };
 
 class MouseDeviceReader : public QThread
@@ -59,6 +60,7 @@ Mouse::Mouse(const QString &device) : d(new Private())
 	d->reader = new MouseDeviceReader(this);
 	d->reader->start();
 
+	d->hasMoved = false;
 	memset(&d->oldData, 0, sizeof(Data));
 }
 
@@ -73,13 +75,22 @@ Mouse::~Mouse()
 
 qint8 Mouse::axisRate(Mouse::Axis axis)
 {
-	return d->oldData.axis[axis];
+	qint8 ret = d->oldData.axis[axis];
+	d->oldData.axis[axis] = 0;
+	d->hasMoved = false;
+	return ret;
+}
+
+bool Mouse::hasMouseMoved() const
+{
+	return d->hasMoved;
 }
 
 void Mouse::updateInput(const Mouse::Data &input)
 {
 	quint8 newButtonsPressed = (~d->oldData.buttons & input.buttons);
 	d->oldData = input;
+	d->hasMoved = true;
 
 	if(newButtonsPressed)
 	{

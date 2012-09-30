@@ -34,6 +34,7 @@ public:
 	~Mouse();
 
 	qint8 axisRate(Axis axis);
+	bool hasMouseMoved() const;
 
 signals:
 	void buttonPressed(Mouse::Button button);

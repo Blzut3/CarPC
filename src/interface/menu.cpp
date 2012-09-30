@@ -2,6 +2,10 @@
 #include "interface/menumodel.h"
 #include "lcddisplay.h"
 
+#include <cmath>
+
+static const int ITEM_SIZE = 13;
+
 struct Menu::Item::Private
 {
 	QString label;
@@ -28,7 +32,9 @@ struct Menu::Private
 {
 	QString title;
 	AbstractMenuItemModel *model;
+	int target;
 	int scroll;
+	int velocity;
 };
 
 Menu::Menu(const QString &menuTitle) : d(new Private())
@@ -36,6 +42,8 @@ Menu::Menu(const QString &menuTitle) : d(new Private())
 	d->title = menuTitle;
 	d->model = new BasicMenuModel();
 	d->scroll = 0;
+	d->velocity = 0;
+	d->target = -1;
 }
 
 Menu::~Menu()
@@ -62,12 +70,17 @@ void Menu::draw()
 	for(unsigned int i = 0;i < mdl->count();++i)
 	{
 		const QString &label = mdl->item(i)->name();
-		display.drawText(label, INDEX_WIDTH+1, y+d->scroll);
+		display.drawText(label, INDEX_WIDTH+1, y-d->scroll);
 		y += 13;
 
-		if(i == 0)
+		if(i == getSelected())
 			display.drawText(label.left(1), INDEX_WIDTH/2, Interface::INFO_MARGINS+8, LCDDisplay::BIGFONT, LCDDisplay::ALIGN_CENTER);
 	}
+}
+
+unsigned int Menu::getSelected() const
+{
+	return (d->scroll + ITEM_SIZE/2) / ITEM_SIZE;
 }
 
 AbstractMenuItemModel *Menu::model() const
@@ -86,7 +99,14 @@ void Menu::mouseButtonPressed(Mouse::Button button)
 
 void Menu::mouseMoved(qint8 x, qint8 y)
 {
-	d->scroll += y;
+	static const double SENSITIVITY = 0.8;
+
+	if(qAbs(x) < 8)
+	{
+		d->velocity = static_cast<int>(y*SENSITIVITY);
+		if(d->velocity != 0)
+			d->target = qMax<int>(0, getSelected() + (d->velocity > 0 ? 1 : -1));
+	}
 }
 
 void Menu::setModel(AbstractMenuItemModel *model)
@@ -96,4 +116,38 @@ void Menu::setModel(AbstractMenuItemModel *model)
 
 	delete d->model;
 	d->model = model;
+}
+
+static inline int DetermineAutoScrollDirection(unsigned int selected, int target, int scroll)
+{
+	if(target >= 0 && selected != target)
+	{
+		return selected > target ? -1 : 1;
+	}
+	return (scroll % ITEM_SIZE <= 6) ? -1 : 1;
+}
+void Menu::tick()
+{
+	bool negVelocity = d->velocity < 0;
+	d->velocity = qAbs(d->velocity);
+	d->scroll += (negVelocity ? -1 : 1)*qMin(d->velocity, 10);
+
+	d->velocity = qMax(0, d->velocity - qMax(1, static_cast<int>(log(d->velocity))));
+
+	if(d->scroll < 0)
+		d->scroll = 0;
+	else if(d->scroll > (model()->count()-1)*ITEM_SIZE)
+		d->scroll = (model()->count()-1)*ITEM_SIZE;
+
+	if(d->velocity < 1)
+	{
+		for(unsigned int i = 0;d->scroll % ITEM_SIZE != 0 && i < 3;++i)
+			d->scroll += DetermineAutoScrollDirection(getSelected(), d->target, d->scroll);
+
+		if(getSelected() == d->target)
+			d->target = -1;
+	}
+
+	if(negVelocity)
+		d->velocity *= -1;
 }

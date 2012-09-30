@@ -42,9 +42,13 @@ UIController::~UIController()
 
 void UIController::doAnimations()
 {
-	quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
-	quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
-	d->mainMenu->mouseMoved(x, y);
+	if(d->mouse.hasMouseMoved())
+	{
+		quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
+		quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
+		d->mainMenu->mouseMoved(x, y);
+	}
+	d->mainMenu->tick();
 
 	d->interface.draw(true);
 }

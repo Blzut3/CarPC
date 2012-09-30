@@ -36,11 +36,15 @@ public:
 	AbstractMenuItemModel *model() const;
 	void mouseButtonPressed(Mouse::Button button);
 	void mouseMoved(qint8 x, qint8 y);
+	void tick();
 	QString title() const;
 	void setModel(AbstractMenuItemModel *model);
 
 signals:
 	void itemSelected(const Menu::Item &item);
+
+protected:
+	unsigned int getSelected() const;
 
 private:
 	struct Private;
