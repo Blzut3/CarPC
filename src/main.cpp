@@ -2,8 +2,10 @@
 #include <QApplication>
 #include <QTimer>
 
+#include "database.h"
 #include "uicontroller.h"
 #include "lcddisplay.h"
+#include "mediaplayer.h"
 #include "picoLCD.h"
 
 int main(int argc, char* argv[])
@@ -18,6 +20,8 @@ int main(int argc, char* argv[])
 	assert(qApp);
 
 	{
+		Database db;
+		MediaPlayer mp;
 		LCDDisplay::startDisplay();
 		UIController::startController();
 
