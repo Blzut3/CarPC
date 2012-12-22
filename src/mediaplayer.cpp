@@ -1,3 +1,4 @@
+#include "media.h"
 #include "mediaplayer.h"
 
 #include <cstdlib>
@@ -5,6 +6,7 @@
 #include <QDebug>
 #include <QThread>
 #include <QMutex>
+#include <QUrl>
 
 class VLCThread;
 
@@ -20,6 +22,9 @@ public:
 	libvlc_media_t *media;
 
 	VLCThread *thread;
+
+	float watchPoint;
+	Media *currentMediaObject;
 };
 
 class VLCThread : public QThread
@@ -31,6 +36,8 @@ public:
 
 	static void handlePositionChanged(const libvlc_event_t *event, void *data)
 	{
+		if(reinterpret_cast<VLCThread *>(data)->mp->d->watchPoint <= event->u.media_player_position_changed.new_position)
+			reinterpret_cast<VLCThread *>(data)->mp->signalNextTrack();
 		qDebug() << event->u.media_player_position_changed.new_position;
 	}
 
@@ -59,6 +66,8 @@ MediaPlayer::MediaPlayer() : d(new Private)
 
 	d->vlc = NULL;
 	d->media = NULL;
+	d->currentMediaObject = NULL;
+	d->watchPoint = -1.0f;
 
 	d->thread = new VLCThread(this);
 	d->thread->start();
@@ -81,7 +90,19 @@ void MediaPlayer::startPlayer()
 	staticPlayer = new MediaPlayer();
 }
 
-void MediaPlayer::playMedia(const QString &url, const QString &options, float start, float end)
+void MediaPlayer::stop()
+{
+	d->vlcMutex.lock();
+	if(d->currentMediaObject)
+	{
+		d->currentMediaObject->stop();
+		setMediaObject(NULL);
+	}
+	libvlc_media_player_stop(d->mp);
+	d->vlcMutex.unlock();
+}
+
+void MediaPlayer::playMedia(const QUrl &url, const QString &options, float start, float end)
 {
 	d->vlcMutex.lock();
 
@@ -90,7 +111,8 @@ void MediaPlayer::playMedia(const QString &url, const QString &options, float st
 		libvlc_media_release(d->media);
 	}
 
-	d->media = libvlc_media_new_location(d->vlc, url.toAscii());
+	d->media = libvlc_media_new_location(d->vlc, url.toString().toAscii());
+	d->watchPoint = end;
 	if(!options.isEmpty())
 		libvlc_media_add_option(d->media, options.toAscii());
 	libvlc_media_player_set_media(d->mp, d->media);
@@ -98,4 +120,29 @@ void MediaPlayer::playMedia(const QString &url, const QString &options, float st
 	libvlc_media_player_set_position(d->mp, start);
 
 	d->vlcMutex.unlock();
+}
+
+void MediaPlayer::setMediaObject(Media *mediaObject)
+{
+	if(d->currentMediaObject == mediaObject)
+		return;
+
+	if(d->currentMediaObject)
+	{
+		disconnect(d->currentMediaObject);
+		d->currentMediaObject->stop();
+		d->currentMediaObject = NULL;
+		stop();
+	}
+
+	d->currentMediaObject = mediaObject;
+	if(d->currentMediaObject)
+	{
+		d->currentMediaObject->connect(this, SIGNAL(trackFinished()), SLOT(finished()));
+	}
+}
+
+void MediaPlayer::signalNextTrack()
+{
+	emit trackFinished();
 }

@@ -17,6 +17,7 @@ qt_wrap_cpp(PlayerWraps WRAPPED_FILES
 	dbus.h
 	lcddisplay.h
 	media.h
+	mediaplayer.h
 	mouse.h
 	uicontroller.h
 	dbus/device.h

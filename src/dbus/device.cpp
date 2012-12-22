@@ -184,6 +184,8 @@ void MediaDevice::scanAudioCD()
 		d->discInfo.trackSeek[entry.cdte_track-1] = double(entry.cdte_addr.lba)/end;
 		qDebug() << (100*d->discInfo.trackSeek[entry.cdte_track-1]);
 	}
+	// It appears we need to subtract the starting position to get the proper end.
+	end -= start;
 
 	for(unsigned int i = 0;i < 99;++i)
 	{
@@ -194,7 +196,7 @@ void MediaDevice::scanAudioCD()
 	QString discid = QCryptographicHash::hash(QByteArray((const char*)cdidData, CDID_SIZE).toHex().toUpper(), QCryptographicHash::Sha1).toBase64().replace('=', '-').replace('+', '.').replace('/', '_');
 	memcpy(d->discInfo.discid, discid.toAscii(), 29);
 
-	d->discTimeCodes = QString("[%1:%2:%3.%4]-[%5:%6:%7.%8]").arg(start/270000).arg((start%270000)/4500).arg((start%4500)/75).arg(start%75).arg(end/270000).arg((end%270000)/4500).arg((end%4500)/75).arg(end%75);
+	d->discTimeCodes = QString("[%1:%2.%3]-[%4:%5.%6]").arg(start/4500).arg((start%4500)/75).arg(start%75).arg(end/4500).arg((end%4500)/75).arg(end%75);
 	qDebug() << d->discTimeCodes;
 
 	close(fd);
