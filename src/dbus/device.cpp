@@ -1,0 +1,201 @@
+#include "cdripper.h"
+#include "dbus/device.h"
+#include "udiskdeviceinterface.h"
+
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <linux/cdrom.h>
+#include <QCryptographicHash>
+#include <QDBusConnection>
+#include <QDBusObjectPath>
+#include <QHash>
+
+using namespace org::freedesktop::UDisks;
+
+struct MediaDevice::Private
+{
+public:
+	Device *dev;
+	QHash<const QObject *, QString> references;
+
+	bool mustUnmount;
+	QString path;
+
+	bool isEjectable;
+	bool audioDisc;
+	QString discTimeCodes;
+	MediaDevice::AudioDiscInfo discInfo;
+};
+
+MediaDevice::MediaDevice(const QDBusObjectPath &path) : d(new Private())
+{
+	d->dev = new Device("org.freedesktop.UDisks", path.path(), QDBusConnection::systemBus(), this);
+	qDebug() << "New device" << path.path();
+
+	// Register CD Drive
+	d->isEjectable = d->dev->driveIsMediaEjectable();
+
+	d->mustUnmount = false;
+	d->audioDisc = d->dev->deviceIsOpticalDisc();
+	if(d->audioDisc)
+	{
+		d->discInfo.numTracks = d->dev->opticalDiscNumTracks();
+		qDebug() << "Optical disc inserted with " << d->discInfo.numTracks << " tracks";
+		scanAudioCD();
+
+		new CDRipper(this);
+	}
+	else
+	{
+		// Ignore devices that aren't a scanable partition as well as the first
+		// hard disk since that's not removable.
+		if(!d->dev->deviceIsPartition() || d->dev->deviceFile().contains("sda"))
+		{
+			bool throwEjectable = d->isEjectable;
+			delete d;
+			throw throwEjectable;
+		}
+
+		mountFileSystem();
+	}
+}
+
+MediaDevice::~MediaDevice()
+{
+	if(d->mustUnmount)
+	{
+		QDBusPendingReply<> reply = d->dev->FilesystemUnmount(QStringList());
+		reply.waitForFinished();
+	}
+
+	delete d->dev;
+	delete d;
+}
+
+const MediaDevice::AudioDiscInfo &MediaDevice::discInfo() const
+{
+	return d->discInfo;
+}
+
+QString MediaDevice::discTimeCodes() const
+{
+	return d->discTimeCodes;
+}
+
+bool MediaDevice::isEjectable() const
+{
+	return d->isEjectable;
+}
+
+void MediaDevice::mountFileSystem()
+{
+	if(!d->dev->deviceIsMounted())
+	{
+		QDBusPendingReply<QString> reply = d->dev->FilesystemMount(d->dev->idType(), QStringList());
+		reply.waitForFinished();
+		d->mustUnmount = true;
+	}
+
+	QStringList mountPaths = d->dev->deviceMountPaths();
+	d->path = mountPaths[0];
+}
+
+void MediaDevice::reference(const QObject *referencer, const char* callback)
+{
+	if(d->references.contains(referencer))
+		return;
+
+	referencer->connect(this, SIGNAL(removed()), callback);
+}
+
+void MediaDevice::release(const QObject *referencer)
+{
+	disconnect(SIGNAL(removed()), referencer, d->references[referencer].toAscii());
+	d->references.remove(referencer);
+
+	if(d->references.size() == 0)
+		delete this;
+}
+
+void MediaDevice::remove()
+{
+	if(d->references.size() == 0)
+		delete this;
+	else
+		emit removed();
+}
+
+void MediaDevice::scanAudioCD()
+{
+	static const int CDID_SIZE = 1+1+4+4*99;
+	quint8 cdidData[CDID_SIZE];
+	memset(cdidData, 0, CDID_SIZE);
+
+	int fd = open(d->dev->deviceFile().toAscii(), O_RDONLY|O_NONBLOCK);
+	if(fd < 0)
+	{
+		qDebug() << "Error reading CD!\n";
+		return;
+	}
+
+	cdrom_tochdr tocHeader;
+	cdrom_tocentry entry;
+	int tmp;
+	entry.cdte_format = CDROM_LBA;
+
+	ioctl(fd, CDROMREADTOCHDR, &tocHeader);
+	qDebug() << tocHeader.cdth_trk0 << tocHeader.cdth_trk1;
+	cdidData[0] = tocHeader.cdth_trk0;
+	cdidData[1] = tocHeader.cdth_trk1;
+
+	int &start = d->discInfo.firstSector;
+	int &end = d->discInfo.lastSector;
+
+	entry.cdte_track = CDROM_LEADOUT;
+	if((tmp = ioctl(fd, CDROMREADTOCENTRY, &entry)) != 0)
+	{
+		qDebug() << tmp;
+	}
+
+	qDebug() << entry.cdte_addr.lba;
+	end = entry.cdte_addr.lba - 1; // Minus one for cdparanoia
+	*(quint32*)(cdidData+2) = entry.cdte_addr.lba + 150;
+
+	for(int t = tocHeader.cdth_trk0;t <= tocHeader.cdth_trk1;++t)
+	{
+		entry.cdte_track = t;
+		// cdte_track, cdte_adr, cdte_ctrl, cdte_format, cdte_addr.(mdf,lba), cdte_datamode
+
+		if((tmp = ioctl(fd, CDROMREADTOCENTRY, &entry)) != 0)
+		{
+			qDebug() << tmp;
+			break;
+		}
+
+		// cdte_ctrl includes DATA flag
+		qDebug() << "Track" << entry.cdte_track << entry.cdte_adr << entry.cdte_ctrl << entry.cdte_format << entry.cdte_datamode << entry.cdte_addr.lba;
+
+		*(quint32*)(cdidData+2+entry.cdte_track*4) = entry.cdte_addr.lba + 150;
+
+		if(t == tocHeader.cdth_trk0)
+			start = entry.cdte_addr.lba;
+
+		d->discInfo.trackSeek[entry.cdte_track-1] = double(entry.cdte_addr.lba)/end;
+		qDebug() << (100*d->discInfo.trackSeek[entry.cdte_track-1]);
+	}
+
+	for(unsigned int i = 0;i < 99;++i)
+	{
+		const quint32 tmp1 = *(quint32*)(cdidData+2+i*4);
+		*(quint32*)(cdidData+2+i*4) = ((tmp1&0xFF)<<24)|((tmp1&0xFF00)<<8)|((tmp1&0xFF0000)>>8)|((tmp1&0xFF000000)>>24);
+	}
+
+	QString discid = QCryptographicHash::hash(QByteArray((const char*)cdidData, CDID_SIZE).toHex().toUpper(), QCryptographicHash::Sha1).toBase64().replace('=', '-').replace('+', '.').replace('/', '_');
+	memcpy(d->discInfo.discid, discid.toAscii(), 29);
+
+	d->discTimeCodes = QString("[%1:%2:%3.%4]-[%5:%6:%7.%8]").arg(start/270000).arg((start%270000)/4500).arg((start%4500)/75).arg(start%75).arg(end/270000).arg((end%270000)/4500).arg((end%4500)/75).arg(end%75);
+	qDebug() << d->discTimeCodes;
+
+	close(fd);
+}

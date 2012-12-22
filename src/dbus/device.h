@@ -1,0 +1,48 @@
+#pragma once
+
+#include <QObject>
+
+class QDBusObjectPath;
+
+class MediaDevice : public QObject
+{
+	Q_OBJECT
+
+public:
+	struct AudioDiscInfo
+	{
+	public:
+		char discid[29];
+		quint8 numTracks;
+		float trackSeek[99];
+		int firstSector;
+		int lastSector;
+	};
+
+	MediaDevice(const QDBusObjectPath &path);
+	~MediaDevice();
+
+	const AudioDiscInfo &discInfo() const;
+	QString discTimeCodes() const;
+
+	bool isEjectable() const;
+
+	// Reference counting functions
+	// When the removed signal is emitted this object wants to die.
+	// So anything referencing it should release it.
+	void reference(const QObject *referencer, const char* callback);
+	void release(const QObject *referencer);
+
+public slots:
+	void remove();
+
+signals:
+	void removed();
+
+private:
+	void mountFileSystem();
+	void scanAudioCD();
+
+	struct Private;
+	Private *d;
+};
