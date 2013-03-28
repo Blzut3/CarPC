@@ -18,6 +18,9 @@ public:
 public slots:
 	void discRemoved();
 
+signals:
+	void ripFinished();
+
 protected:
 	void startRip();
 
@@ -51,6 +54,7 @@ public slots:
 
 protected slots:
 	void finish();
+	void finishRip();
 
 private:
 	struct Private;

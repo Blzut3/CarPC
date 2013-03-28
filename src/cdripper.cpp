@@ -2,6 +2,7 @@
 #include "dbus/device.h"
 #include "mediaplayer.h"
 
+#include <cassert>
 #include <QDebug>
 #include <QProcess>
 #include <QTextStream>
@@ -41,6 +42,8 @@ CDRipper::CDRipper(MediaDevice *dev) : d(new Private())
 	dev->reference(this, SLOT(discRemoved()));
 
 	d->media = new CDMedia(this);
+	d->media->reference();
+	d->media->connect(this, SIGNAL(ripFinished()), SLOT(finishRip()));
 
 	connect(&d->cdparanoia, SIGNAL(readyReadStandardError()), SLOT(paranoiaProgress()));
 	connect(&d->cdparanoia, SIGNAL(finished(int, QProcess::ExitStatus)), SLOT(paranoiaFinished(int, QProcess::ExitStatus)));
@@ -56,7 +59,7 @@ CDRipper::~CDRipper()
 	if(d->cdparanoia.state() == QProcess::Running)
 		d->cdparanoia.terminate();
 
-	delete d->media;
+	d->media->dereference();
 	delete d;
 }
 
@@ -104,8 +107,9 @@ void CDRipper::paranoiaFinished(int exitCode, QProcess::ExitStatus exitStatus)
 
 	if(d->state == RIP_QUICK)
 	{
-		d->state = RIP_PARANOIA;
-		startRip();
+		//d->state = RIP_PARANOIA;
+		//startRip();
+		emit ripFinished();
 	}
 	else
 	{
@@ -155,11 +159,20 @@ struct CDMedia::Private
 {
 public:
 	CDRipper *ripper;
+	MediaDevice::AudioDiscInfo discInfo;
+
+	QString file;
+	quint8 track;
 };
 
 CDMedia::CDMedia(CDRipper *ripper) : Media(), d(new Private())
 {
+	memset(&d->discInfo, 0, sizeof(d->discInfo));
+
+	d->track = 1;
 	d->ripper = ripper;
+
+	setMeta(Media::LOCATION, "CD Audio");
 }
 
 CDMedia::~CDMedia()
@@ -170,18 +183,43 @@ CDMedia::~CDMedia()
 
 void CDMedia::play()
 {
-	const MediaDevice::AudioDiscInfo &discInfo = d->ripper->d->dev->discInfo();
+	if(d->ripper && d->discInfo.numTracks == 0)
+	{
+		d->discInfo = d->ripper->d->dev->discInfo();
+		d->file = QString("file:///tmp/%1.wav").arg(d->discInfo.discid);
+	}
 
-	QString urlString = QString("file:///tmp/%1.wav").arg(discInfo.discid);
+	// Ensure we know something about the disc
+	assert(d->discInfo.numTracks);
 
-	doPlay(QUrl(urlString), "", 0.0, 1.0);
+	const float start = d->discInfo.trackSeek[d->track-1];
+	const float end = d->discInfo.trackSeek[d->track];
+	qDebug() << "Playing CD track" << d->track << start << end;
+	doPlay(QUrl(d->file), "", start, end);
+	setMeta(Media::TRACK, QString("Track %1").arg(d->track));
 }
 
 void CDMedia::finish()
 {
-	if(d->ripper->d->state == RIP_FAIL)
+	if(d->ripper && d->ripper->d->state == RIP_FAIL)
 	{
+		emit finished();
 	}
+	else
+	{
+		++d->track;
+		if(d->track > d->discInfo.numTracks)
+		{
+			d->track = 1;
+			emit finished();
+		}
+		else
+			play();
+	}
+}
 
-	emit finished();
+void CDMedia::finishRip()
+{
+	delete d->ripper;
+	d->ripper = NULL;
 }

@@ -108,6 +108,9 @@ void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
 
 void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, TextAlignment align)
 {
+	if(text.isEmpty())
+		return;
+
 	QFontMetrics metrics(d->font[fontType]);
 
 	const unsigned int width = metrics.boundingRect(text).width();

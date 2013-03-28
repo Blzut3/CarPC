@@ -22,6 +22,7 @@ qt_wrap_cpp(PlayerWraps WRAPPED_FILES
 	uicontroller.h
 	dbus/device.h
 	interface/menu.h
+	interface/playerpage.h
 )
 
 qt4_add_dbus_interfaces(INTERFACE_FILES
@@ -45,6 +46,7 @@ add_executable(carplayer
 	interface/interface.cpp
 	interface/menu.cpp
 	interface/menumodel.cpp
+	interface/playerpage.cpp
 	${INTERFACE_FILES}
 	${RESOURCE_FILES}
 	${WRAPPED_FILES}

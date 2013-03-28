@@ -98,6 +98,8 @@ void MediaDevice::mountFileSystem()
 	}
 
 	QStringList mountPaths = d->dev->deviceMountPaths();
+	if(mountPaths.size() == 0)
+		throw false;
 	d->path = mountPaths[0];
 }
 
@@ -181,11 +183,13 @@ void MediaDevice::scanAudioCD()
 		if(t == tocHeader.cdth_trk0)
 			start = entry.cdte_addr.lba;
 
-		d->discInfo.trackSeek[entry.cdte_track-1] = double(entry.cdte_addr.lba)/end;
-		qDebug() << (100*d->discInfo.trackSeek[entry.cdte_track-1]);
+		d->discInfo.trackSeek[entry.cdte_track-1] = static_cast<quint64>(entry.cdte_addr.lba)*1000/75;
+		qDebug() << d->discInfo.trackSeek[entry.cdte_track-1];
 	}
 	// It appears we need to subtract the starting position to get the proper end.
 	end -= start;
+
+	d->discInfo.trackSeek[d->discInfo.numTracks] = static_cast<quint64>(end)*1000/75;
 
 	for(unsigned int i = 0;i < 99;++i)
 	{

@@ -5,6 +5,21 @@
 class Media;
 class QUrl;
 
+class TimeCode
+{
+public:
+	TimeCode(unsigned int hour, unsigned int min, unsigned int sec)
+	{
+		time = (hour<<12)|((min&0x3F)<<6)|(sec&0x3F);
+	}
+
+	inline unsigned int hours() const { return time>>12; }
+	inline unsigned int minutes() const { return (time>>6)&0x3F; }
+	inline unsigned int seconds() const { return time&0x3F; }
+private:
+	unsigned int time;
+};
+
 class MediaPlayer : public QObject
 {
 	Q_OBJECT
@@ -13,6 +28,9 @@ public:
 	MediaPlayer();
 	~MediaPlayer();
 
+	Media *mediaObject() const;
+	TimeCode trackTime() const;
+
 	static void startPlayer();
 	static inline MediaPlayer &instance() { return *staticPlayer; }
 
@@ -20,13 +38,14 @@ public slots:
 	void stop();
 
 signals:
+	void mediaChanged(Media *mediaObject);
 	void trackFinished();
 
 protected:
 	friend class Media;
 	friend class CDRipper;
 
-	void playMedia(const QUrl &url, const QString &options, float start, float end);
+	void playMedia(const QUrl &url, const QString &options, quint64 start, quint64 end);
 	void setMediaObject(Media *mediaObject);
 
 private:

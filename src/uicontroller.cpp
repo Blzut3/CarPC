@@ -4,6 +4,7 @@
 #include "interface/interface.h"
 #include "interface/menu.h"
 #include "interface/menumodel.h"
+#include "interface/playerpage.h"
 
 #include <QDebug>
 #include <QStringList>
@@ -16,6 +17,7 @@ struct UIController::Private
 
 	Interface interface;
 	Menu *mainMenu;
+	PlayerPage *playerPage;
 	Mouse mouse;
 };
 
@@ -33,7 +35,10 @@ UIController::UIController() : d(new Private())
 	model->setItems(mainMenuItems);
 	d->mainMenu->setModel(model);
 
-	d->interface.pushPage(d->mainMenu);
+	//d->interface.pushPage(d->mainMenu);
+
+	d->playerPage = new PlayerPage();
+	d->interface.pushPage(d->playerPage);
 }
 
 UIController::~UIController()

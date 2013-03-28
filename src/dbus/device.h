@@ -14,7 +14,7 @@ public:
 	public:
 		char discid[29];
 		quint8 numTracks;
-		float trackSeek[99];
+		quint64 trackSeek[100];
 		int firstSector;
 		int lastSector;
 	};
