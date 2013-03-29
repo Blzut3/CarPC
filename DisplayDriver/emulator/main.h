@@ -19,11 +19,22 @@ class Emulator : public QWidget
 
 class EmulatorWindow : public QMainWindow
 {
+	Q_OBJECT
+
 	public:
 		EmulatorWindow();
 		~EmulatorWindow();
 
 		void blit(const uchar *buf, unsigned int x, unsigned int y, unsigned int w, unsigned int h);
+		int gpiCode();
+
+	protected slots:
+		void buttonReleased();
+		void downPressed();
+		void homePressed();
+		void okPressed();
+		void returnPressed();
+		void upPressed();
 
 	private:
 		class EmulatorWindowPrivate;

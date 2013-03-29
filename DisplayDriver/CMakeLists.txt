@@ -6,14 +6,14 @@ if(BUILD_EMULATOR)
 
 	include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
-	#qt_wrap_cpp(EmulatorWraps WRAPPED_FILES
-	#	emulator/main.h
-	#)
+	qt_wrap_cpp(EmulatorWraps WRAPPED_FILES
+		emulator/main.h
+	)
 
 	add_library(displaydriver STATIC
 		drv_emulator.cpp
 		emulator/main.cpp
-	#	${WRAPPED_FILES}
+		${WRAPPED_FILES}
 	)
 
 	set(LIBRARIES ${QT_LIBRARIES})

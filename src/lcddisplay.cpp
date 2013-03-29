@@ -204,7 +204,11 @@ void LCDDisplay::update()
 		return;
 	}
 
-	drv_pLG_blit(buffer, d->dirtyx1, d->dirtyy1, d->dirtyx2-d->dirtyx1, d->dirtyy2-d->dirtyy1);
+	static unsigned char buffer2[WIDTH*HEIGHT];
+	for(unsigned int i = 0;i < WIDTH*HEIGHT;++i)
+		buffer2[i] = buffer[i]^1;
+
+	drv_pLG_blit(buffer2, d->dirtyx1, d->dirtyy1, d->dirtyx2-d->dirtyx1, d->dirtyy2-d->dirtyy1);
 
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
 

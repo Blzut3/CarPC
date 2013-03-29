@@ -20,11 +20,13 @@ public:
 	libvlc_instance_t *vlc;
 	libvlc_media_player_t *mp;
 	libvlc_media_t *media;
+	QUrl mediaURL;
+	QString mediaOptions;
 
 	VLCThread *thread;
 
 	qint64 startPoint;
-	qint64 watchPoint;
+	qint64 watchPoint; // -1 disarms watchpoint
 	qint64 timeStamp;
 	Media *currentMediaObject;
 };
@@ -38,10 +40,11 @@ public:
 
 	static void handleTimeChanged(const libvlc_event_t *event, void *data)
 	{
-		if(reinterpret_cast<VLCThread *>(data)->mp->d->watchPoint <= event->u.media_player_time_changed.new_time)
-			reinterpret_cast<VLCThread *>(data)->mp->signalNextTrack();
+		MediaPlayer * const mp = reinterpret_cast<VLCThread *>(data)->mp;
+		if(mp->d->watchPoint != -1 && mp->d->watchPoint <= event->u.media_player_time_changed.new_time)
+			mp->signalNextTrack();
 		qDebug() << event->u.media_player_time_changed.new_time;
-		reinterpret_cast<VLCThread *>(data)->mp->d->timeStamp = event->u.media_player_time_changed.new_time;
+		mp->d->timeStamp = event->u.media_player_time_changed.new_time;
 	}
 
 	void run()
@@ -71,7 +74,9 @@ MediaPlayer::MediaPlayer() : d(new Private)
 	d->vlc = NULL;
 	d->media = NULL;
 	d->currentMediaObject = NULL;
-	d->watchPoint = -1.0f;
+	d->startPoint = 0;
+	d->watchPoint = -1;
+	d->timeStamp = 0;
 
 	d->thread = new VLCThread(this);
 	d->thread->start();
@@ -98,19 +103,22 @@ void MediaPlayer::playMedia(const QUrl &url, const QString &options, quint64 sta
 {
 	d->vlcMutex.lock();
 
-	if(d->media)
+	if(!d->media || url != d->mediaURL || options != d->mediaOptions)
 	{
-		libvlc_media_release(d->media);
+		if(d->media)
+			libvlc_media_release(d->media);
+		d->media = libvlc_media_new_location(d->vlc, url.toString().toAscii());
+		if(!options.isEmpty())
+			libvlc_media_add_option(d->media, options.toAscii());
+		libvlc_media_player_set_media(d->mp, d->media);
+		d->timeStamp = 0;
 	}
 
-	d->media = libvlc_media_new_location(d->vlc, url.toString().toAscii());
 	d->startPoint = start;
 	d->watchPoint = end;
-	if(!options.isEmpty())
-		libvlc_media_add_option(d->media, options.toAscii());
-	libvlc_media_player_set_media(d->mp, d->media);
 	libvlc_media_player_play(d->mp);
-	libvlc_media_player_set_time(d->mp, start);
+	if(abs(d->timeStamp - start) > 1000)
+		libvlc_media_player_set_time(d->mp, start);
 
 	d->vlcMutex.unlock();
 }
@@ -140,6 +148,7 @@ void MediaPlayer::setMediaObject(Media *mediaObject)
 
 void MediaPlayer::signalNextTrack()
 {
+	d->watchPoint = -1;
 	emit trackFinished();
 }
 
@@ -157,6 +166,13 @@ void MediaPlayer::stop()
 		setMediaObject(NULL);
 	}
 	libvlc_media_player_stop(d->mp);
+	d->timeStamp = 0;
+
+	if(d->media)
+	{
+		libvlc_media_release(d->media);
+		d->media = NULL;
+	}
 	d->vlcMutex.unlock();
 }
 
