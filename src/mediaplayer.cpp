@@ -1,6 +1,8 @@
 #include "media.h"
 #include "mediaplayer.h"
+#include "lcddisplay.h"
 
+#include <unistd.h>
 #include <cstdlib>
 #include <vlc/vlc.h>
 #include <QDebug>
@@ -43,7 +45,7 @@ public:
 		MediaPlayer * const mp = reinterpret_cast<VLCThread *>(data)->mp;
 		if(mp->d->watchPoint != -1 && mp->d->watchPoint <= event->u.media_player_time_changed.new_time)
 			mp->signalNextTrack();
-		qDebug() << event->u.media_player_time_changed.new_time;
+		//qDebug() << event->u.media_player_time_changed.new_time;
 		mp->d->timeStamp = event->u.media_player_time_changed.new_time;
 	}
 
@@ -51,6 +53,7 @@ public:
 	{
 		mp->d->vlc = libvlc_new(0, NULL);
 		mp->d->mp = libvlc_media_player_new(mp->d->vlc);
+		libvlc_audio_output_set(mp->d->mp, "alsa");
 		qDebug() << "VLC has started!";
 
 		libvlc_event_manager_t *em = libvlc_media_player_event_manager(mp->d->mp);
@@ -80,6 +83,8 @@ MediaPlayer::MediaPlayer() : d(new Private)
 
 	d->thread = new VLCThread(this);
 	d->thread->start();
+
+	connect(&LCDDisplay::instance(), SIGNAL(buttonPressed(int)), SLOT(buttonPressed(int)));
 }
 
 MediaPlayer::~MediaPlayer()
@@ -92,6 +97,17 @@ MediaPlayer::~MediaPlayer()
 
 	delete d->thread;
 	delete d;
+}
+
+void MediaPlayer::buttonPressed(int button)
+{
+	// Mute button
+	if(button != 6)
+		return;
+
+	d->vlcMutex.lock();
+	libvlc_media_player_pause(d->mp);
+	d->vlcMutex.unlock();
 }
 
 Media *MediaPlayer::mediaObject() const
@@ -111,16 +127,27 @@ void MediaPlayer::playMedia(const QUrl &url, const QString &options, quint64 sta
 		if(!options.isEmpty())
 			libvlc_media_add_option(d->media, options.toAscii());
 		libvlc_media_player_set_media(d->mp, d->media);
+		libvlc_media_player_play(d->mp);
+
+		d->mediaURL = url;
+		d->mediaOptions = options;
 		d->timeStamp = 0;
 	}
 
 	d->startPoint = start;
 	d->watchPoint = end;
-	libvlc_media_player_play(d->mp);
 	if(abs(d->timeStamp - start) > 1000)
 		libvlc_media_player_set_time(d->mp, start);
 
 	d->vlcMutex.unlock();
+
+	static bool HACK = true;
+	if(HACK)
+	{
+		HACK = false;
+		sleep(1);
+		playMedia(url, options, start, end);
+	}
 }
 
 void MediaPlayer::setMediaObject(Media *mediaObject)
@@ -179,5 +206,7 @@ void MediaPlayer::stop()
 TimeCode MediaPlayer::trackTime() const
 {
 	qint64 codeStamp = d->timeStamp - d->startPoint;
-	return TimeCode(codeStamp/3600000, (codeStamp/60000)%60, (codeStamp/1000)%60);
+	if(codeStamp > 0)
+		return TimeCode(codeStamp/3600000, (codeStamp/60000)%60, (codeStamp/1000)%60);
+	return TimeCode(0, 0, 0);
 }

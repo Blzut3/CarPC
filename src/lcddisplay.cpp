@@ -15,8 +15,12 @@
 
 struct LCDDisplay::Private
 {
+public:
+	unsigned short lastButton;
+
 	QFont font[2];
 	QTimer refresher;
+	QTimer buttonRefresher;
 	QStack<QRect> clip;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
@@ -29,7 +33,7 @@ LCDDisplay::LCDDisplay() : d(new Private())
 {
 	assert(LCDDisplay::WIDTH == SCREEN_W && LCDDisplay::HEIGHT == SCREEN_H);
 
-	d->font[0] = QFont("Helvetica", 12, QFont::Bold);
+	d->font[0] = QFont("Fixedsys Excelsior 3.01", 16, QFont::Normal);
 	d->font[0].setCapitalization(QFont::SmallCaps);
 	d->font[1] = QFont("Times", 24, QFont::Bold);
 	d->font[1].setCapitalization(QFont::SmallCaps);
@@ -43,6 +47,10 @@ LCDDisplay::LCDDisplay() : d(new Private())
 
 	QImage logo(":/logo.png");
 	drawImage(logo, 0, 0);
+
+	connect(&d->buttonRefresher, SIGNAL(timeout()), SLOT(updateButtons()));
+	d->buttonRefresher.setInterval(1000/18);
+	d->buttonRefresher.start();
 }
 
 LCDDisplay::~LCDDisplay()
@@ -59,16 +67,16 @@ void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
 	if(image.format() != QImage::Format_Mono)
 		image.convertToFormat(QImage::Format_Mono);
 
-	const unsigned int w = x+image.width() <= clip.right() ? image.width() : qMax<int>(0, clip.right()+1-x);
-	const unsigned int h = y+image.height() <= clip.bottom() ? image.height() : qMax<int>(0, clip.bottom()+1-y);
 	const unsigned int startX = qMax<int>(clip.left(), x);
 	const unsigned int startY = qMax<int>(clip.top(), y);
+	const unsigned int w = (x+image.width() <= clip.right() ? image.width() : qMax<int>(0, clip.right()+1-x));
+	const unsigned int h = (y+image.height() <= clip.bottom() ? image.height() : qMax<int>(0, clip.bottom()+1-y));
 	if(w == 0 || h == 0 || int(x+w) <= clip.left() || int(y+h) <= clip.top())
 		return;
 	unsigned char* rowStart = &buffer[(startY*WIDTH)+startX];
 	unsigned char* out = rowStart;
 
-	makeDirty(x, y, x+w, y+h);
+	makeDirty(startX, startY, x+w, y+h);
 
 	for(unsigned int py = startY-y;py < h;++py)
 	{
@@ -112,8 +120,9 @@ void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, 
 		return;
 
 	QFontMetrics metrics(d->font[fontType]);
+	const QRect boundingRect(metrics.boundingRect(text));
 
-	const unsigned int width = metrics.boundingRect(text).width();
+	const unsigned int width = boundingRect.width()+1;
 	const unsigned int height = d->font[fontType].pointSize();
 
 	QImage image(width, height, QImage::Format_Mono);
@@ -121,7 +130,8 @@ void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, 
 
 	QPainter painter(&image);
 	painter.setFont(d->font[fontType]);
-	painter.drawText(0, height, text);
+	// Fixedsys has a 4 pixel overhead line at 16pt
+	painter.drawText(-boundingRect.left(), height-(fontType == SMALLFONT ? 4 : 0), text);
 
 	switch(align)
 	{
@@ -213,4 +223,17 @@ void LCDDisplay::update()
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
 
 	emit vsync();
+}
+
+void LCDDisplay::updateButtons()
+{
+	unsigned short button = drv_pLG_gpi();
+	if(button != d->lastButton)
+	{
+		if(d->lastButton)
+			emit buttonReleased(d->lastButton);
+		if(button)
+			emit buttonPressed(button);
+		d->lastButton = button;
+	}
 }

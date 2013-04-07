@@ -9,6 +9,7 @@
 #include "lcddisplay.h"
 #include "mediaplayer.h"
 #include "picoLCD.h"
+#include "pulseaudio.h"
 
 int main(int argc, char* argv[])
 {
@@ -24,11 +25,12 @@ int main(int argc, char* argv[])
 	libcddb_init();
 
 	{
+		LCDDisplay::startDisplay();
 		MediaPlayer::startPlayer();
+		PulseAudio::startPulse();
 
 		Database db;
 		DBus dbus;
-		LCDDisplay::startDisplay();
 		UIController::startController();
 
 		qApp->exec();

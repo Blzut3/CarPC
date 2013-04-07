@@ -57,10 +57,15 @@ public slots:
 	void update();
 
 signals:
+	void buttonPressed(int button);
+	void buttonReleased(int button);
 	void vsync();
 
 protected:
 	void makeDirty(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2);
+
+protected slots:
+	void updateButtons();
 
 private:
 	static LCDDisplay *staticInstance;

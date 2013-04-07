@@ -48,6 +48,9 @@ protected:
 	void playMedia(const QUrl &url, const QString &options, quint64 start, quint64 end);
 	void setMediaObject(Media *mediaObject);
 
+protected slots:
+	void buttonPressed(int button);
+
 private:
 	friend class VLCThread;
 

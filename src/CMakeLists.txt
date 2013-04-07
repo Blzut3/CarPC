@@ -19,6 +19,7 @@ qt_wrap_cpp(PlayerWraps WRAPPED_FILES
 	media.h
 	mediaplayer.h
 	mouse.h
+	pulseaudio.h
 	uicontroller.h
 	dbus/device.h
 	interface/menu.h
@@ -41,6 +42,7 @@ add_executable(carplayer
 	media.cpp
 	mediaplayer.cpp
 	mouse.cpp
+	pulseaudio.cpp
 	uicontroller.cpp
 	dbus/device.cpp
 	interface/interface.cpp
