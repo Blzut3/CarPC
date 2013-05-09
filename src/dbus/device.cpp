@@ -153,6 +153,7 @@ void MediaDevice::scanAudioCD()
 
 	int &start = d->discInfo.firstSector;
 	int &end = d->discInfo.lastSector;
+	int &pregap = d->discInfo.pregap;
 
 	entry.cdte_track = CDROM_LEADOUT;
 	if((tmp = ioctl(fd, CDROMREADTOCENTRY, &entry)) != 0)
@@ -164,6 +165,7 @@ void MediaDevice::scanAudioCD()
 	end = entry.cdte_addr.lba - 1; // Minus one for cdparanoia
 	*(quint32*)(cdidData+2) = entry.cdte_addr.lba + 150;
 
+	bool needStart = true;
 	for(int t = tocHeader.cdth_trk0;t <= tocHeader.cdth_trk1;++t)
 	{
 		entry.cdte_track = t;
@@ -176,23 +178,41 @@ void MediaDevice::scanAudioCD()
 		}
 
 		// cdte_ctrl includes DATA flag
-		qDebug() << "Track" << entry.cdte_track << entry.cdte_adr << entry.cdte_ctrl << entry.cdte_format << entry.cdte_datamode << entry.cdte_addr.lba;
+		qDebug() << "Track" << entry.cdte_track << entry.cdte_adr << entry.cdte_ctrl << entry.cdte_format << entry.cdte_addr.lba;
 
 		*(quint32*)(cdidData+2+entry.cdte_track*4) = entry.cdte_addr.lba + 150;
 
-		if(t == tocHeader.cdth_trk0)
+		if(needStart)
+		{
 			start = entry.cdte_addr.lba;
+			needStart = false;
+		}
 
 		d->discInfo.trackSeek[entry.cdte_track-1] = static_cast<quint64>(entry.cdte_addr.lba)*1000/75;
 		qDebug() << d->discInfo.trackSeek[entry.cdte_track-1];
-	}
-	// It appears we need to subtract the starting position to get the proper end.
-	end -= start;
 
-	d->discInfo.trackSeek[d->discInfo.numTracks] = static_cast<quint64>(end)*1000/75;
+		if(entry.cdte_ctrl & CDROM_DATA_TRACK)
+		{
+			if(t == tocHeader.cdth_trk0)
+				needStart = true;
+			else
+			{
+				end = entry.cdte_addr.lba - 1;
+				break;
+			}
+		}
+	}
+	// cdparanoia can't rip the pregap
+	pregap = start;
+
+	d->discInfo.trackSeek[d->discInfo.numTracks] = static_cast<quint64>(end - pregap)*1000/75;
 
 	for(unsigned int i = 0;i < 99;++i)
 	{
+		// While we're doing this, check that our seek table accounts for the pregap
+		if(i < d->discInfo.numTracks)
+			d->discInfo.trackSeek[i] -= pregap*1000/75;
+
 		const quint32 tmp1 = *(quint32*)(cdidData+2+i*4);
 		*(quint32*)(cdidData+2+i*4) = ((tmp1&0xFF)<<24)|((tmp1&0xFF00)<<8)|((tmp1&0xFF0000)>>8)|((tmp1&0xFF000000)>>24);
 	}
@@ -200,7 +220,9 @@ void MediaDevice::scanAudioCD()
 	QString discid = QCryptographicHash::hash(QByteArray((const char*)cdidData, CDID_SIZE).toHex().toUpper(), QCryptographicHash::Sha1).toBase64().replace('=', '-').replace('+', '.').replace('/', '_');
 	memcpy(d->discInfo.discid, discid.toAscii(), 29);
 
-	d->discTimeCodes = QString("[%1:%2.%3]-[%4:%5.%6]").arg(start/4500).arg((start%4500)/75).arg(start%75).arg(end/4500).arg((end%4500)/75).arg(end%75);
+	int tcStart = start - pregap;
+	int tcEnd = end - pregap;
+	d->discTimeCodes = QString("[%1:%2.%3]-[%4:%5.%6]").arg(tcStart/4500).arg((tcStart%4500)/75).arg(tcStart%75).arg(tcEnd/4500).arg((tcEnd%4500)/75).arg(tcEnd%75);
 	qDebug() << d->discTimeCodes;
 
 	close(fd);

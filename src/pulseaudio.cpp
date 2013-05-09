@@ -61,7 +61,7 @@ public:
 PulseAudio::PulseAudio() : d(new Private())
 {
 	d->channels = 0;
-	d->volume = 60;
+	d->volume = 10;
 
 	d->mainloop = pa_threaded_mainloop_new();
 	pa_threaded_mainloop_start(d->mainloop);

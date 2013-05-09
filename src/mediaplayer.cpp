@@ -53,7 +53,7 @@ public:
 	{
 		mp->d->vlc = libvlc_new(0, NULL);
 		mp->d->mp = libvlc_media_player_new(mp->d->vlc);
-		libvlc_audio_output_set(mp->d->mp, "alsa");
+		//libvlc_audio_output_set(mp->d->mp, "alsa");
 		qDebug() << "VLC has started!";
 
 		libvlc_event_manager_t *em = libvlc_media_player_event_manager(mp->d->mp);

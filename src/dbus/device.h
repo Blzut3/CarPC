@@ -17,6 +17,7 @@ public:
 		quint64 trackSeek[100];
 		int firstSector;
 		int lastSector;
+		int pregap;
 	};
 
 	MediaDevice(const QDBusObjectPath &path);
