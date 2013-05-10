@@ -15,7 +15,7 @@ public:
 Emulator::Emulator(QWidget *parent) : QWidget(parent)
 {
 	d = new EmulatorPrivate;
-	memset(d->buffer, 0, SCREEN_W*SCREEN_H);
+	memset(d->buffer, 1, SCREEN_W*SCREEN_H);
 }
 
 Emulator::~Emulator()
@@ -25,7 +25,7 @@ Emulator::~Emulator()
 
 void Emulator::blit(const uchar *buf, unsigned int x, unsigned int y, unsigned int w, unsigned int h)
 {
-	for (unsigned int r = y; r < y + h; r++) {
+	for (unsigned int r = y; r < y + h; ++r) {
 		memcpy(d->buffer + r*SCREEN_W + x, buf + r*SCREEN_W + x, w);
     }
 	repaint();

@@ -28,9 +28,13 @@ public:
 
 LCDDisplay *LCDDisplay::staticInstance = NULL;
 static unsigned char buffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
+static unsigned char oldbuffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 
 LCDDisplay::LCDDisplay() : d(new Private())
 {
+	memset(buffer, 0, sizeof(buffer));
+	memset(oldbuffer, 0, sizeof(oldbuffer));
+
 	assert(LCDDisplay::WIDTH == SCREEN_W && LCDDisplay::HEIGHT == SCREEN_H);
 
 	d->font[0] = QFont("Fixedsys Excelsior 3.01", 16, QFont::Normal);
@@ -214,13 +218,37 @@ void LCDDisplay::update()
 		return;
 	}
 
-	static unsigned char buffer2[WIDTH*HEIGHT];
-	for(unsigned int i = 0;i < WIDTH*HEIGHT;++i)
-		buffer2[i] = buffer[i]^1;
-
-	drv_pLG_blit(buffer2, d->dirtyx1, d->dirtyy1, d->dirtyx2-d->dirtyx1, d->dirtyy2-d->dirtyy1);
-
+	// Refine dirty area
+	unsigned int dirtyx1 = LCDDisplay::WIDTH, dirtyx2 = 0, dirtyy1 = LCDDisplay::HEIGHT, dirtyy2 = 0;
+	for(unsigned int y = d->dirtyy1;y < d->dirtyy2;++y)
+	//for(unsigned int y = 0;y < 64;++y)
+	{
+		for(unsigned int x = d->dirtyx1;x < d->dirtyx2;++x)
+		//for(unsigned int x = 0;x < 256;++x)
+		{
+			const unsigned int offset = y*LCDDisplay::WIDTH + x;
+			if(oldbuffer[offset] == buffer[offset])
+				continue;
+			if(dirtyx1 > x)
+				dirtyx1 = x;
+			if(dirtyx2 < x)
+				dirtyx2 = x;
+			if(dirtyy1 > y)
+				dirtyy1 = y;
+			if(dirtyy2 < y)
+				dirtyy2 = y;
+		}
+	}
+	memcpy(oldbuffer, buffer, sizeof(buffer));
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
+
+	if(dirtyx1 > dirtyx2 || dirtyy1 > dirtyy2)
+	{
+		emit vsync();
+		return;
+	}
+
+	drv_pLG_blit(buffer, dirtyx1, dirtyy1, dirtyx2-dirtyx1+1, dirtyy2-dirtyy1+1);
 
 	emit vsync();
 }

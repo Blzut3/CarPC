@@ -37,7 +37,17 @@ extern "C" {
 
 	void drv_pLG_blit(const unsigned char * const buffer, const unsigned int row, const unsigned int col, const unsigned int width, const unsigned int height)
 	{
-		window->blit(buffer, row, col, width, height);
+		static const bool inverted = 1;
+		if(inverted)
+		{
+			static unsigned char buffer2[SCREEN_H*SCREEN_W];
+			for(unsigned int i = 0;i < SCREEN_H*SCREEN_W;++i)
+				buffer2[i] = buffer[i]^1;
+
+			window->blit(buffer2, row, col, width, height);
+		}
+		else
+			window->blit(buffer, row, col, width, height);
 	}
 	int drv_pLG_gpi()
 	{

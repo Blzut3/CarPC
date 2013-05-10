@@ -463,7 +463,7 @@ int drv_pLG_start()
 	inverted = value;
     }
 #endif
-	inverted = 0;
+	inverted = 1;
 
     //DROWS = SCREEN_H;
     //DCOLS = SCREEN_W;
