@@ -261,7 +261,16 @@ void LCDDisplay::updateButtons()
 		if(d->lastButton)
 			emit buttonReleased(d->lastButton);
 		if(button)
+		{
 			emit buttonPressed(button);
+
+			// TODO: Remove this and put it somewhere proper
+			static bool bl = true;
+			if(button == 1)
+			{
+				drv_pLG_backlight(bl ^= 1);
+			}
+		}
 		d->lastButton = button;
 	}
 }

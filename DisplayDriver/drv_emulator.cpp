@@ -1,6 +1,7 @@
 #include "emulator/main.h"
 #include "picoLCD.h"
 
+#include <cstdio>
 #include <QApplication>
 
 static int argc = 1;
@@ -32,6 +33,7 @@ extern "C" {
 	}
 	int drv_pLG_backlight(int backlight)
 	{
+		printf("Backlight status: %d\n", backlight);
 		return 0;
 	}
 
