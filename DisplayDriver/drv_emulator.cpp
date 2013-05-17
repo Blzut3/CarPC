@@ -1,6 +1,7 @@
 #include "emulator/main.h"
 #include "picoLCD.h"
 
+#include <cassert>
 #include <cstdio>
 #include <QApplication>
 
@@ -39,6 +40,12 @@ extern "C" {
 
 	void drv_pLG_blit(const unsigned char * const buffer, const unsigned int row, const unsigned int col, const unsigned int width, const unsigned int height)
 	{
+		if(!(row >= 0 && col >= 0 && row + height <= SCREEN_H && col + width <= SCREEN_W))
+		{
+			printf("Invalid blit region %d %d %d %d\n", row, col, width, height);
+			assert(row >= 0 && col >= 0 && row + height <= SCREEN_H && col + width <= SCREEN_W);
+		}
+
 		static const bool inverted = 1;
 		if(inverted)
 		{
@@ -46,10 +53,10 @@ extern "C" {
 			for(unsigned int i = 0;i < SCREEN_H*SCREEN_W;++i)
 				buffer2[i] = buffer[i]^1;
 
-			window->blit(buffer2, row, col, width, height);
+			window->blit(buffer2, col, row, width, height);
 		}
 		else
-			window->blit(buffer, row, col, width, height);
+			window->blit(buffer, col, row, width, height);
 	}
 	int drv_pLG_gpi()
 	{

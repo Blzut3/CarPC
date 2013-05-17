@@ -273,17 +273,37 @@ void drv_pLG_blit(const unsigned char * const buffer,
 	const unsigned int row, const unsigned int col,
 	const unsigned int width, const unsigned int height)
 {
-    unsigned int r, c;
-    
-    //DEBUG(fprintf(stderr, "In %s called with row %d col %d height %d width %d\n", __FUNCTION__, row, col, height, width));
+    unsigned int r0, r1, c0, c1, r, c;
 
-    for (r = row; r < row + height; r++) {
-		memcpy(pLG_framebuffer + r*256 + col, buffer + r*256 + col, width);
+	if(row < 0 || col < 0 || row + height > SCREEN_H || col + width > SCREEN_W)
+	{
+		printf("Warning: Invalid update region! %d %d %d %d\n", row, col, width, height);
+
+		if(row < 0)
+			r0 = 0;
+		if(col < 0)
+			c0 = 0;
+		if(row + height > SCREEN_H)
+			r1 = SCREEN_H;
+		if(col + width > SCREEN_W)
+			c1 = SCREEN_W;
+	}
+	else
+	{
+		r0 = row;
+		r1 = row+height;
+		c0 = col;
+		c1 = col+width;
+	}
+
+    //DEBUG(fprintf(stderr, "In %s called with row %d col %d height %d width %d\n", __FUNCTION__, row, col, height, width));
+    for (r = r0; r < r1; r++) {
+		memcpy(pLG_framebuffer + r*SCREEN_W + c0, buffer + r*SCREEN_W + c0, c1-c0);
     }
 
     // Update only the chips that need to be updated
-    for(c = col/64; c < (col+width+63)/64;c++) {
-		for (r = row/8; r < (row+height+7)/8;r++) {
+    for(c = c0/64; c < (c1+63)/64;c++) {
+		for (r = r0/8; r < (r1+7)/8;r++) {
 			drv_pLG_update_img(c, r);
 		}
 	}
@@ -339,7 +359,7 @@ void drv_pLG_clear(void)
 			cmd3[10]=0x00;
 			cmd3[11]=32;
 			
-			unsigned char temp = 0;
+			unsigned char temp = inverted;
 			
 			for (index=0;index<32;index++)
 			{

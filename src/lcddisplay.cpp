@@ -248,7 +248,7 @@ void LCDDisplay::update()
 		return;
 	}
 
-	drv_pLG_blit(buffer, dirtyx1, dirtyy1, dirtyx2-dirtyx1+1, dirtyy2-dirtyy1+1);
+	drv_pLG_blit(buffer, dirtyy1, dirtyx1, dirtyx2-dirtyx1+1, dirtyy2-dirtyy1+1);
 
 	emit vsync();
 }
