@@ -16,7 +16,6 @@ public:
 class BasicMenuModel : public AbstractMenuItemModel
 {
 public:
-	BasicMenuModel();
 	~BasicMenuModel();
 
 	void clear();
@@ -25,6 +24,5 @@ public:
 	void setItems(const QStringList &list);
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<BasicMenuModel> d;
 };

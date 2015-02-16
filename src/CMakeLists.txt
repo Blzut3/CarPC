@@ -3,28 +3,16 @@ include(${QT_USE_FILE})
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src ${DISPLAYDRIVER_INCLUDE_DIR} ${PostgreSQL_INCLUDE_DIR})
 
-option(DB_SERVER "Server address.")
-option(DB_USERNAME "Database username.")
-option(DB_PASSWORD "Database password.")
-option(DB_DATABASE "Database database.")
+set(DB_SERVER "" CACHE STRING "Server address.")
+set(DB_USERNAME "" CACHE STRING "Database username.")
+set(DB_PASSWORD "" CACHE STRING "Database password.")
+set(DB_DATABASE "" CACHE STRING "Database database.")
 if(NOT DB_SERVER OR NOT DB_USERNAME OR NOT DB_PASSWORD OR NOT DB_DATABASE)
 	message(SEND_ERROR "Database variables are not set.")
 endif(NOT DB_SERVER OR NOT DB_USERNAME OR NOT DB_PASSWORD OR NOT DB_DATABASE)
 add_definitions(-DDB_SERVER=${DB_SERVER} -DDB_USERNAME=${DB_USERNAME} -DDB_PASSWORD=${DB_PASSWORD} -DDB_DATABASE=${DB_DATABASE})
 
-qt_wrap_cpp(PlayerWraps WRAPPED_FILES
-	cdripper.h
-	dbus.h
-	lcddisplay.h
-	media.h
-	mediaplayer.h
-	mouse.h
-	pulseaudio.h
-	uicontroller.h
-	dbus/device.h
-	interface/menu.h
-	interface/playerpage.h
-)
+file(GLOB HEADER_FILES *.h interface/*.h dbus/*.h)
 
 qt4_add_dbus_interfaces(INTERFACE_FILES
 	dbus/udisks.xml
@@ -51,7 +39,7 @@ add_executable(carplayer
 	interface/playerpage.cpp
 	${INTERFACE_FILES}
 	${RESOURCE_FILES}
-	${WRAPPED_FILES}
+	${HEADER_FILES}
 )
 
 target_link_libraries(carplayer displaydriver vlc pulse cddb ${QT_LIBRARIES})

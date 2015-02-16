@@ -14,7 +14,7 @@ class VLCThread;
 
 MediaPlayer *MediaPlayer::staticPlayer = NULL;
 
-struct MediaPlayer::Private
+DClass<MediaPlayer>
 {
 public:
 	QMutex vlcMutex;
@@ -32,6 +32,8 @@ public:
 	qint64 timeStamp;
 	Media *currentMediaObject;
 };
+
+DPointeredNoCopy(MediaPlayer)
 
 class VLCThread : public QThread
 {
@@ -68,7 +70,7 @@ private:
 	MediaPlayer * const mp;
 };
 
-MediaPlayer::MediaPlayer() : d(new Private)
+MediaPlayer::MediaPlayer()
 {
 	d->vlcMutex.lock();
 
@@ -96,7 +98,6 @@ MediaPlayer::~MediaPlayer()
 	libvlc_release(d->vlc);
 
 	delete d->thread;
-	delete d;
 }
 
 void MediaPlayer::buttonPressed(int button)

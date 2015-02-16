@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 /**
@@ -18,13 +20,11 @@ public slots:
 
 protected:
 	UIController();
-	~UIController();
 
 	void start();
 
 private:
 	static UIController *staticInstance;
 
-	struct Private;
-	Private *d;
+	DPtr<UIController> d;
 };

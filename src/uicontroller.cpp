@@ -11,7 +11,7 @@
 
 UIController *UIController::staticInstance;
 
-struct UIController::Private
+DClass<UIController>
 {
 	Private() : mouse("/dev/input/mice") {}
 
@@ -21,7 +21,9 @@ struct UIController::Private
 	Mouse mouse;
 };
 
-UIController::UIController() : d(new Private())
+DPointeredNoCopy(UIController)
+
+UIController::UIController()
 {
 	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
 
@@ -39,10 +41,6 @@ UIController::UIController() : d(new Private())
 
 	d->playerPage = new PlayerPage();
 	d->interface.pushPage(d->playerPage);
-}
-
-UIController::~UIController()
-{
 }
 
 void UIController::doAnimations()

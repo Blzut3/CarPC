@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 class QString;
 
 /**
@@ -28,6 +30,5 @@ public:
 	void pushPage(Page *page);
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<Interface> d;
 };

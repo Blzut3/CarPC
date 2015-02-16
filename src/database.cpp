@@ -6,13 +6,15 @@
 #include <QSqlError>
 #include <QSqlQuery>
 
-struct Database::Private
+DClass<Database>
 {
 public:
 	QSqlDatabase db;
 };
 
-Database::Database() : d(new Private)
+DPointered(Database)
+
+Database::Database()
 {
 	d->db = QSqlDatabase::addDatabase("QPSQL");
 
@@ -32,7 +34,6 @@ Database::Database() : d(new Private)
 Database::~Database()
 {
 	d->db.close();
-	delete d;
 }
 
 QStringList Database::artistNames() const

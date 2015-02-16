@@ -2,6 +2,7 @@
 
 #include <QObject>
 
+#include "dptr.h"
 #include "mouse.h"
 #include "interface/interface.h"
 
@@ -20,13 +21,11 @@ public:
 	{
 	public:
 		Item(const QString &name);
-		~Item();
 
 		const QString &name() const;
 
 	private:
-		struct Private;
-		Private *d;
+		DPtr<Item> d;
 	};
 
 	Menu(const QString &menuTitle);
@@ -47,6 +46,5 @@ protected:
 	unsigned int getSelected() const;
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<Menu> d;
 };

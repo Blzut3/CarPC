@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class QImage;
@@ -34,7 +36,6 @@ public:
 	};
 
 	LCDDisplay();
-	~LCDDisplay();
 
 	void drawImage(const QImage &image, int x, int y, bool masked=false);
 	void drawText(const QString &text, int x, int y, FontType fontType=SMALLFONT, TextAlignment align=ALIGN_LEFT);
@@ -70,6 +71,5 @@ protected slots:
 private:
 	static LCDDisplay *staticInstance;
 
-	struct Private;
-	Private *d;
+	DPtr<LCDDisplay> d;
 };

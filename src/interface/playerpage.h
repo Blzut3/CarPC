@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dptr.h"
 #include "media.h"
 #include "interface/interface.h"
 
@@ -24,6 +25,5 @@ protected slots:
 	void mediaChanged(Media *mediaObject);
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<PlayerPage> d;
 };

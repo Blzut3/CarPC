@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 class QStringList;
 
 class Database
@@ -10,6 +12,5 @@ public:
 
 	QStringList artistNames() const;
 private:
-	struct Private;
-	Private *d;
+	DPtr<Database> d;
 };

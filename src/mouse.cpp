@@ -7,13 +7,15 @@
 
 class MouseDeviceReader;
 
-struct Mouse::Private
+DClass<Mouse>
 {
 	QFile device;
 	MouseDeviceReader *reader;
 	Mouse::Data oldData;
 	bool hasMoved;
 };
+
+DPointeredNoCopy(Mouse)
 
 class MouseDeviceReader : public QThread
 {
@@ -44,7 +46,7 @@ private:
 	Mouse *device;
 };
 
-Mouse::Mouse(const QString &device) : d(new Private())
+Mouse::Mouse(const QString &device)
 {
 	d->device.setFileName(device);
 	if(!d->device.open(QIODevice::ReadWrite|QIODevice::Unbuffered))
@@ -70,7 +72,6 @@ Mouse::~Mouse()
 	d->reader->wait();
 
 	delete d->reader;
-	delete d;
 }
 
 qint8 Mouse::axisRate(Mouse::Axis axis)

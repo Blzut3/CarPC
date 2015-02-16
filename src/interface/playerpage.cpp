@@ -5,7 +5,7 @@
 #include <QDebug>
 #include <QString>
 
-struct PlayerPage::Private
+DClass<PlayerPage>
 {
 public:
 	Media *mediaObject;
@@ -15,7 +15,9 @@ public:
 	QString track;
 };
 
-PlayerPage::PlayerPage() : d(new Private())
+DPointered(PlayerPage)
+
+PlayerPage::PlayerPage()
 {
 	d->mediaObject = NULL;
 	d->metaUpdated = false;
@@ -28,7 +30,6 @@ PlayerPage::~PlayerPage()
 {
 	if(d->mediaObject)
 		d->mediaObject->dereference();
-	delete d;
 }
 
 void PlayerPage::draw()

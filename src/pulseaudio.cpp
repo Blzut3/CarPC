@@ -8,7 +8,7 @@
 
 #include <QDebug>
 
-struct PulseAudio::Private
+DClass<PulseAudio>
 {
 public:
 	int channels;
@@ -17,6 +17,8 @@ public:
 	pa_threaded_mainloop *mainloop;
 	pa_context *context;
 };
+
+DPointered(PulseAudio)
 
 PulseAudio *PulseAudio::staticPulse;
 static void CleanupPulse()
@@ -58,7 +60,7 @@ public:
 	}
 };
 
-PulseAudio::PulseAudio() : d(new Private())
+PulseAudio::PulseAudio()
 {
 	d->channels = 0;
 	d->volume = 10;
@@ -77,7 +79,6 @@ PulseAudio::~PulseAudio()
 	pa_context_disconnect(d->context);
 	pa_threaded_mainloop_stop(d->mainloop);
 	pa_threaded_mainloop_free(d->mainloop);
-	delete d;
 }
 
 void PulseAudio::lcdButtonPressed(int button)

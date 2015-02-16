@@ -3,19 +3,16 @@
 #include <QList>
 #include <QStringList>
 
-struct BasicMenuModel::Private
+DClass<BasicMenuModel>
 {
 	QList<Menu::Item *> items;
 };
 
-BasicMenuModel::BasicMenuModel() : d(new Private())
-{
-}
+DPointered(BasicMenuModel)
 
 BasicMenuModel::~BasicMenuModel()
 {
 	clear();
-	delete d;
 }
 
 void BasicMenuModel::clear()

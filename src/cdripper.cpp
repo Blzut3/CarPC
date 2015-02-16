@@ -26,7 +26,7 @@ enum RipState
 	RIP_FAIL
 };
 
-struct CDRipper::Private
+DClass<CDRipper>
 {
 public:
 	MediaDevice *dev;
@@ -36,7 +36,9 @@ public:
 	QProcess cdparanoia;
 };
 
-CDRipper::CDRipper(MediaDevice *dev) : d(new Private())
+DPointeredNoCopy(CDRipper)
+
+CDRipper::CDRipper(MediaDevice *dev)
 {
 	d->dev = dev;
 	dev->reference(this, SLOT(discRemoved()));
@@ -60,7 +62,6 @@ CDRipper::~CDRipper()
 		d->cdparanoia.terminate();
 
 	d->media->dereference();
-	delete d;
 }
 
 void CDRipper::discRemoved()
@@ -155,7 +156,7 @@ void CDRipper::paranoiaProgress()
 
 //------------------------------------------------------------------------------
 
-struct CDMedia::Private
+DClass<CDMedia>
 {
 public:
 	CDRipper *ripper;
@@ -165,7 +166,9 @@ public:
 	quint8 track;
 };
 
-CDMedia::CDMedia(CDRipper *ripper) : Media(), d(new Private())
+DPointered(CDMedia)
+
+CDMedia::CDMedia(CDRipper *ripper) : Media()
 {
 	memset(&d->discInfo, 0, sizeof(d->discInfo));
 
@@ -178,7 +181,6 @@ CDMedia::CDMedia(CDRipper *ripper) : Media(), d(new Private())
 CDMedia::~CDMedia()
 {
 	qDebug() << "Destroying CDMedia";
-	delete d;
 }
 
 void CDMedia::play()

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class PulseAudio : public QObject
@@ -22,8 +24,7 @@ protected slots:
 private:
 	friend class PACallbacks;
 
-	struct Private;
-	Private *d;
+	DPtr<PulseAudio> d;
 
 	static PulseAudio *staticPulse;
 };

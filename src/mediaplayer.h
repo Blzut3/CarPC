@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class Media;
@@ -56,8 +58,7 @@ private:
 
 	void signalNextTrack();
 
-	struct Private;
-	Private *d;
+	DPtr<MediaPlayer> d;
 
 	static MediaPlayer *staticPlayer;
 };

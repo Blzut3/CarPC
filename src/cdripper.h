@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dptr.h"
 #include "media.h"
 
 #include <QObject>
@@ -31,8 +32,7 @@ protected slots:
 private:
 	friend class CDMedia;
 
-	struct Private;
-	Private *d;
+	DPtr<CDRipper> d;
 };
 
 /**
@@ -57,6 +57,5 @@ protected slots:
 	void finishRip();
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<CDMedia> d;
 };

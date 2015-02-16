@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class Mouse : public QObject
@@ -43,6 +45,5 @@ private:
 	friend class MouseDeviceReader;
 	void updateInput(const Mouse::Data &input);
 
-	struct Private;
-	Private *d;
+	DPtr<Mouse> d;
 };

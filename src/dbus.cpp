@@ -9,7 +9,7 @@
 
 using namespace org::freedesktop;
 
-struct DBus::Private
+DClass<DBus>
 {
 public:
 	UDisks *udisks;
@@ -18,7 +18,9 @@ public:
 	QSet<QString> ejectableSet;
 };
 
-DBus::DBus() : d(new Private())
+DPointered(DBus)
+
+DBus::DBus()
 {
 	d->udisks = new UDisks("org.freedesktop.UDisks", "/org/freedesktop/UDisks", QDBusConnection::systemBus(), this);
 	QDBusPendingReply<QList<QDBusObjectPath> > enumeration = d->udisks->EnumerateDevices();
@@ -43,7 +45,6 @@ DBus::DBus() : d(new Private())
 DBus::~DBus()
 {
 	delete d->udisks;
-	delete d;
 }
 
 void DBus::checkEjectableDrive(const QDBusObjectPath &device)

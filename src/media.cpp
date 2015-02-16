@@ -4,7 +4,7 @@
 #include <QFile>
 #include <QVariant>
 
-struct Media::Private
+DClass<Media>
 {
 public:
 	unsigned int references;
@@ -16,13 +16,15 @@ public:
 	QVariant location;
 };
 
-Media::Media(const QFile &file) : d(new Private())
+DPointered(Media)
+
+Media::Media(const QFile &file)
 {
 	d->playing = false;
 	d->references = 0;
 }
 
-Media::Media() : d(new Private())
+Media::Media()
 {
 	d->playing = false;
 	d->references = 0;
@@ -37,7 +39,6 @@ Media::~Media()
 		if(d->playing)
 			stop();
 	}
-	delete d;
 }
 
 QVariant Media::getMeta(MetaInformation meta) const

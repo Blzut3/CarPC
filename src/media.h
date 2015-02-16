@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class QFile;
@@ -58,6 +60,5 @@ protected slots:
 	virtual void starve();
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<Media> d;
 };

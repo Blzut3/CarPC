@@ -6,19 +6,16 @@
 
 static const int ITEM_SIZE = 13;
 
-struct Menu::Item::Private
+DClass<Menu::Item>
 {
 	QString label;
 };
 
-Menu::Item::Item(const QString &name) : d(new Private())
+DPointered(Menu::Item)
+
+Menu::Item::Item(const QString &name)
 {
 	d->label = name;
-}
-
-Menu::Item::~Item()
-{
-	delete d;
 }
 
 const QString &Menu::Item::name() const
@@ -28,7 +25,7 @@ const QString &Menu::Item::name() const
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct Menu::Private
+DClass<Menu>
 {
 	QString title;
 	AbstractMenuItemModel *model;
@@ -37,7 +34,9 @@ struct Menu::Private
 	int velocity;
 };
 
-Menu::Menu(const QString &menuTitle) : d(new Private())
+DPointered(Menu)
+
+Menu::Menu(const QString &menuTitle)
 {
 	d->title = menuTitle;
 	d->model = new BasicMenuModel();
@@ -49,7 +48,6 @@ Menu::Menu(const QString &menuTitle) : d(new Private())
 Menu::~Menu()
 {
 	delete d->model;
-	delete d;
 }
 
 void Menu::draw()

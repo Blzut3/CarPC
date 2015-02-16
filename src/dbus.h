@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dptr.h"
+
 #include <QObject>
 
 class QDBusObjectPath;
@@ -18,6 +20,5 @@ public slots:
 	void deviceRemoved(const QDBusObjectPath &device);
 
 private:
-	struct Private;
-	Private *d;
+	DPtr<DBus> d;
 };

@@ -5,12 +5,14 @@
 #include <QIcon>
 #include <QLinkedList>
 
-struct Interface::Private
+DClass<Interface>
 {
-	QLinkedList<Page *> pages;
+	QLinkedList<Interface::Page *> pages;
 };
 
-Interface::Interface() : d(new Private())
+DPointered(Interface)
+
+Interface::Interface()
 {
 	LCDDisplay::instance().fillRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
 }
@@ -19,7 +21,6 @@ Interface::~Interface()
 {
 	foreach(Page *page, d->pages)
 		delete page;
-	delete d;
 }
 
 void Interface::draw(bool noInterface)

@@ -6,20 +6,21 @@ if(BUILD_EMULATOR)
 
 	include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
-	qt_wrap_cpp(EmulatorWraps WRAPPED_FILES
-		emulator/main.h
-	)
+	file(GLOB HEADER_FILES *.h emulator/*.h)
 
 	add_library(displaydriver STATIC
 		drv_emulator.cpp
 		emulator/main.cpp
-		${WRAPPED_FILES}
+		${HEADER_FILES}
 	)
 
 	set(LIBRARIES ${QT_LIBRARIES})
 else(BUILD_EMULATOR)
+	file(GLOB HEADER_FILES *.h)
+
 	add_library(displaydriver STATIC
 		drv_picoLCDGraphic.c
+		${HEADER_FILES}
 	)
 
 	set(LIBRARIES usb)

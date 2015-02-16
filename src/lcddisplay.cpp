@@ -13,7 +13,7 @@
 
 #define TARGET_FRAMERATE 8
 
-struct LCDDisplay::Private
+DClass<LCDDisplay>
 {
 public:
 	unsigned short lastButton;
@@ -26,11 +26,13 @@ public:
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
 };
 
+DPointeredNoCopy(LCDDisplay)
+
 LCDDisplay *LCDDisplay::staticInstance = NULL;
 static unsigned char buffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 static unsigned char oldbuffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 
-LCDDisplay::LCDDisplay() : d(new Private())
+LCDDisplay::LCDDisplay()
 {
 	memset(buffer, 0, sizeof(buffer));
 	memset(oldbuffer, 0, sizeof(oldbuffer));
@@ -55,11 +57,6 @@ LCDDisplay::LCDDisplay() : d(new Private())
 	connect(&d->buttonRefresher, SIGNAL(timeout()), SLOT(updateButtons()));
 	d->buttonRefresher.setInterval(1000/18);
 	d->buttonRefresher.start();
-}
-
-LCDDisplay::~LCDDisplay()
-{
-	delete d;
 }
 
 void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
