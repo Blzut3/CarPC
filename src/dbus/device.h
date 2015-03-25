@@ -2,6 +2,8 @@
 
 #include <QObject>
 
+#include "dptr.h"
+
 class QDBusObjectPath;
 
 class MediaDevice : public QObject
@@ -41,9 +43,8 @@ signals:
 	void removed();
 
 private:
-	void mountFileSystem();
+	bool mountFileSystem();
 	void scanAudioCD();
 
-	struct Private;
-	Private *d;
+	DPtr<MediaDevice> d;
 };

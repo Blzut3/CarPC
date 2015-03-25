@@ -13,7 +13,7 @@
 
 using namespace org::freedesktop::UDisks;
 
-struct MediaDevice::Private
+DClass<MediaDevice>
 {
 public:
 	Device *dev;
@@ -28,7 +28,9 @@ public:
 	MediaDevice::AudioDiscInfo discInfo;
 };
 
-MediaDevice::MediaDevice(const QDBusObjectPath &path) : d(new Private())
+DPointered(MediaDevice)
+
+MediaDevice::MediaDevice(const QDBusObjectPath &path)
 {
 	d->dev = new Device("org.freedesktop.UDisks", path.path(), QDBusConnection::systemBus(), this);
 	qDebug() << "New device" << path.path();
@@ -50,14 +52,16 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path) : d(new Private())
 	{
 		// Ignore devices that aren't a scanable partition as well as the first
 		// hard disk since that's not removable.
-		if(!d->dev->deviceIsPartition() || d->dev->deviceFile().contains("sda"))
-		{
-			bool throwEjectable = d->isEjectable;
-			delete d;
-			throw throwEjectable;
-		}
+		if(!d->dev->deviceIsPartition()
+			|| d->dev->deviceIsSystemInternal()
+			|| d->dev->partitionType() == "0x05" // Extended partition
+			|| d->dev->idType() == "swap"
+			|| d->dev->deviceFile().contains("sda"))
+			throw d->isEjectable;
 
-		mountFileSystem();
+		// Attempt to mount our file system and reject if it fails.
+		if(!mountFileSystem())
+			throw d->isEjectable;
 	}
 }
 
@@ -70,7 +74,6 @@ MediaDevice::~MediaDevice()
 	}
 
 	delete d->dev;
-	delete d;
 }
 
 const MediaDevice::AudioDiscInfo &MediaDevice::discInfo() const
@@ -88,19 +91,21 @@ bool MediaDevice::isEjectable() const
 	return d->isEjectable;
 }
 
-void MediaDevice::mountFileSystem()
+bool MediaDevice::mountFileSystem()
 {
 	if(!d->dev->deviceIsMounted())
 	{
 		QDBusPendingReply<QString> reply = d->dev->FilesystemMount(d->dev->idType(), QStringList());
 		reply.waitForFinished();
+		qDebug() << reply;
 		d->mustUnmount = true;
 	}
 
 	QStringList mountPaths = d->dev->deviceMountPaths();
 	if(mountPaths.size() == 0)
-		throw false;
+		return false;
 	d->path = mountPaths[0];
+	return true;
 }
 
 void MediaDevice::reference(const QObject *referencer, const char* callback)

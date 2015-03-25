@@ -44,6 +44,14 @@ DBus::DBus()
 
 DBus::~DBus()
 {
+	// Release our media devices!
+	QHash<QString, MediaDevice *>::iterator iter = d->activeDevices.begin();
+	while(iter != d->activeDevices.end())
+	{
+		delete *iter;
+		++iter;
+	}
+
 	delete d->udisks;
 }
 
