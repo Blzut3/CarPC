@@ -70,8 +70,7 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 		if(!d->dev->deviceIsPartition()
 			|| d->dev->deviceIsSystemInternal()
 			|| d->dev->partitionType() == "0x05" // Extended partition
-			|| d->dev->idType() == "swap"
-			|| d->dev->deviceFile().contains("sda"))
+			|| d->dev->idType() == "swap")
 			throw d->isEjectable;
 
 		// Attempt to mount our file system and reject if it fails.

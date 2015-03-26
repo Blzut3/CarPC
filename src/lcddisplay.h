@@ -56,6 +56,7 @@ public:
 
 public slots:
 	void update();
+	void wakeBacklight();
 
 signals:
 	void buttonPressed(int button);
@@ -66,6 +67,7 @@ protected:
 	void makeDirty(unsigned short x1, unsigned short y1, unsigned short x2, unsigned short y2);
 
 protected slots:
+	void sleepBacklight();
 	void updateButtons();
 
 private:

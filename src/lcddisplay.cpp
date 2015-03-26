@@ -21,9 +21,11 @@ public:
 	QFont font[2];
 	QTimer refresher;
 	QTimer buttonRefresher;
+	QTimer backlightTimeout;
 	QStack<QRect> clip;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
+	bool bl;
 };
 
 DPointeredNoCopy(LCDDisplay)
@@ -57,6 +59,13 @@ LCDDisplay::LCDDisplay()
 	connect(&d->buttonRefresher, SIGNAL(timeout()), SLOT(updateButtons()));
 	d->buttonRefresher.setInterval(1000/18);
 	d->buttonRefresher.start();
+
+	// Have backlight turn off after 2 seconds of inactivity.
+	connect(&d->backlightTimeout, SIGNAL(timeout()), SLOT(sleepBacklight()));
+	d->bl = true;
+	d->backlightTimeout.setSingleShot(true);
+	d->backlightTimeout.setInterval(2000);
+	d->backlightTimeout.start();
 }
 
 void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
@@ -201,6 +210,13 @@ void LCDDisplay::pushClip(const QRect &rect)
 	d->clip.push(rect.intersected(currentClip));
 }
 
+void LCDDisplay::sleepBacklight()
+{
+	if(d->bl)
+		drv_pLG_backlight(false);
+	d->bl = false;
+}
+
 void LCDDisplay::startDisplay()
 {
 	staticInstance = new LCDDisplay();
@@ -259,15 +275,17 @@ void LCDDisplay::updateButtons()
 			emit buttonReleased(d->lastButton);
 		if(button)
 		{
+			wakeBacklight();
 			emit buttonPressed(button);
-
-			// TODO: Remove this and put it somewhere proper
-			static bool bl = true;
-			if(button == 1)
-			{
-				drv_pLG_backlight(bl ^= 1);
-			}
 		}
 		d->lastButton = button;
 	}
+}
+
+void LCDDisplay::wakeBacklight()
+{
+	if(!d->bl)
+		drv_pLG_backlight(true);
+	d->bl = true;
+	d->backlightTimeout.start();
 }
