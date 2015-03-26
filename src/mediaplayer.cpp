@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <vlc/vlc.h>
 #include <QDebug>
+#include <QFileInfo>
 #include <QThread>
 #include <QMutex>
 #include <QUrl>
@@ -51,16 +52,21 @@ public:
 		mp->d->timeStamp = event->u.media_player_time_changed.new_time;
 	}
 
+	static void handleEndReached(const libvlc_event_t *, void *data)
+	{
+		MediaPlayer * const mp = reinterpret_cast<VLCThread *>(data)->mp;
+		mp->signalNextTrack();
+	}
+
 	void run()
 	{
 		mp->d->vlc = libvlc_new(0, NULL);
 		mp->d->mp = libvlc_media_player_new(mp->d->vlc);
-		//libvlc_audio_output_set(mp->d->mp, "alsa");
 		qDebug() << "VLC has started!";
 
-		libvlc_event_manager_t *em = libvlc_media_player_event_manager(mp->d->mp);
-		//libvlc_event_attach(em, libvlc_MediaPlayerPositionChanged, handlePositionChanged, this);
+		auto em = libvlc_media_player_event_manager(mp->d->mp);
 		libvlc_event_attach(em, libvlc_MediaPlayerTimeChanged, handleTimeChanged, this);
+		libvlc_event_attach(em, libvlc_MediaPlayerEndReached, handleEndReached, this);
 
 		mp->d->vlcMutex.unlock();
 		exec();
@@ -109,6 +115,33 @@ void MediaPlayer::buttonPressed(int button)
 	d->vlcMutex.lock();
 	libvlc_media_player_pause(d->mp);
 	d->vlcMutex.unlock();
+}
+
+MediaMetaInfo MediaPlayer::checkFileForMedia(const QFileInfo &fi) const
+{
+	// Wait for VLC to be initialized.  I don't think we need the mutex locked
+	// for this?
+	while(!d->vlc);
+
+	libvlc_media_t *media = libvlc_media_new_path(d->vlc, fi.absoluteFilePath().toUtf8().constData());
+
+	libvlc_media_parse(media);
+
+	MediaMetaInfo inf;
+	if(libvlc_media_get_duration(media) > 0)
+	{
+		inf.valid = true;
+		inf.fileName = fi.absoluteFilePath();
+		inf.track = libvlc_media_get_meta(media, libvlc_meta_Title);
+		inf.artist = libvlc_media_get_meta(media, libvlc_meta_Artist);
+		inf.album = libvlc_media_get_meta(media, libvlc_meta_Album);
+		inf.tracknum = libvlc_media_get_meta(media, libvlc_meta_TrackNumber);
+	}
+	else
+		inf.valid = false;
+
+	libvlc_media_release(media);
+	return inf;
 }
 
 Media *MediaPlayer::mediaObject() const
@@ -168,6 +201,10 @@ void MediaPlayer::setMediaObject(Media *mediaObject)
 	d->currentMediaObject = mediaObject;
 	if(d->currentMediaObject)
 	{
+		// We might create media object on processing threads, so when we go to
+		// play them, put them on a more sensible thread so that singals are
+		// sure to go through.
+		d->currentMediaObject->moveToThread(thread());
 		d->currentMediaObject->reference();
 		d->currentMediaObject->connect(this, SIGNAL(trackFinished()), SLOT(finish()));
 	}

@@ -9,7 +9,9 @@
 #include <QCryptographicHash>
 #include <QDBusConnection>
 #include <QDBusObjectPath>
+#include <QDir>
 #include <QHash>
+#include <QMutex>
 
 using namespace org::freedesktop::UDisks;
 
@@ -17,23 +19,31 @@ DClass<MediaDevice>
 {
 public:
 	Device *dev;
+	QString devPath;
+	QString deviceLabel;
 	QHash<const QObject *, QString> references;
 
+	bool isPresent;
 	bool mustUnmount;
-	QString path;
+	QDir path;
 
 	bool isEjectable;
 	bool audioDisc;
 	QString discTimeCodes;
 	MediaDevice::AudioDiscInfo discInfo;
+
+	QMutex refLock;
 };
 
-DPointered(MediaDevice)
+DPointeredNoCopy(MediaDevice)
 
 MediaDevice::MediaDevice(const QDBusObjectPath &path)
 {
 	d->dev = new Device("org.freedesktop.UDisks", path.path(), QDBusConnection::systemBus(), this);
+	d->devPath = path.path();
 	qDebug() << "New device" << path.path();
+
+	d->isPresent = true;
 
 	// Register CD Drive
 	d->isEjectable = d->dev->driveIsMediaEjectable();
@@ -42,6 +52,7 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 	d->audioDisc = d->dev->deviceIsOpticalDisc();
 	if(d->audioDisc)
 	{
+		d->deviceLabel = "CD Audio";
 		d->discInfo.numTracks = d->dev->opticalDiscNumTracks();
 		qDebug() << "Optical disc inserted with " << d->discInfo.numTracks << " tracks";
 		scanAudioCD();
@@ -50,6 +61,10 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 	}
 	else
 	{
+		d->deviceLabel = d->dev->idLabel();
+		if(d->deviceLabel.isEmpty())
+			d->deviceLabel = d->dev->idUuid();
+
 		// Ignore devices that aren't a scanable partition as well as the first
 		// hard disk since that's not removable.
 		if(!d->dev->deviceIsPartition()
@@ -62,11 +77,15 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 		// Attempt to mount our file system and reject if it fails.
 		if(!mountFileSystem())
 			throw d->isEjectable;
+
+		scanFileSystem();
 	}
 }
 
 MediaDevice::~MediaDevice()
 {
+	qDebug() << "Device destructed:" << d->devPath;
+
 	if(d->mustUnmount)
 	{
 		QDBusPendingReply<> reply = d->dev->FilesystemUnmount(QStringList());
@@ -74,6 +93,11 @@ MediaDevice::~MediaDevice()
 	}
 
 	delete d->dev;
+}
+
+QString MediaDevice::deviceLabel() const
+{
+	return d->deviceLabel;
 }
 
 const MediaDevice::AudioDiscInfo &MediaDevice::discInfo() const
@@ -91,13 +115,19 @@ bool MediaDevice::isEjectable() const
 	return d->isEjectable;
 }
 
+bool MediaDevice::isPresent() const
+{
+	return d->isPresent;
+}
+
 bool MediaDevice::mountFileSystem()
 {
 	if(!d->dev->deviceIsMounted())
 	{
-		QDBusPendingReply<QString> reply = d->dev->FilesystemMount(d->dev->idType(), QStringList());
+		// Try to mount the file system as read only (since we don't want to
+		// modify anything and it allows the device to be ripped out).
+		QDBusPendingReply<QString> reply = d->dev->FilesystemMount(d->dev->idType(), QStringList("ro"));
 		reply.waitForFinished();
-		qDebug() << reply;
 		d->mustUnmount = true;
 	}
 
@@ -108,29 +138,52 @@ bool MediaDevice::mountFileSystem()
 	return true;
 }
 
+QDir MediaDevice::mountPath() const
+{
+	return d->path;
+}
+
 void MediaDevice::reference(const QObject *referencer, const char* callback)
 {
+	QMutexLocker lock(&d->refLock);
 	if(d->references.contains(referencer))
 		return;
 
+	d->references.insert(referencer, callback);
 	referencer->connect(this, SIGNAL(removed()), callback);
 }
 
 void MediaDevice::release(const QObject *referencer)
 {
+	d->refLock.lock();
 	disconnect(SIGNAL(removed()), referencer, d->references[referencer].toAscii());
 	d->references.remove(referencer);
 
 	if(d->references.size() == 0)
+	{
+		d->refLock.unlock();
 		delete this;
+	}
+	else
+		d->refLock.unlock();
 }
 
 void MediaDevice::remove()
 {
+	d->isPresent = false;
+	qDebug() << "Device removed:" << d->devPath;
+
+	d->refLock.lock();
 	if(d->references.size() == 0)
+	{
+		d->refLock.unlock();
 		delete this;
+	}
 	else
+	{
+		d->refLock.unlock();
 		emit removed();
+	}
 }
 
 void MediaDevice::scanAudioCD()
@@ -231,4 +284,11 @@ void MediaDevice::scanAudioCD()
 	qDebug() << d->discTimeCodes;
 
 	close(fd);
+}
+
+#include "fsmedia.h"
+// Look for playable media files.
+void MediaDevice::scanFileSystem()
+{
+	FSScanner *scanner = new FSScanner(this);
 }

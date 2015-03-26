@@ -5,6 +5,7 @@
 #include "dptr.h"
 
 class QDBusObjectPath;
+class QDir;
 
 class MediaDevice : public QObject
 {
@@ -25,10 +26,15 @@ public:
 	MediaDevice(const QDBusObjectPath &path);
 	~MediaDevice();
 
+	QString deviceLabel() const;
+
 	const AudioDiscInfo &discInfo() const;
 	QString discTimeCodes() const;
 
 	bool isEjectable() const;
+	bool isPresent() const;
+
+	QDir mountPath() const;
 
 	// Reference counting functions
 	// When the removed signal is emitted this object wants to die.
@@ -45,6 +51,7 @@ signals:
 private:
 	bool mountFileSystem();
 	void scanAudioCD();
+	void scanFileSystem();
 
 	DPtr<MediaDevice> d;
 };

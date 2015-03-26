@@ -5,6 +5,7 @@
 #include <QObject>
 
 class Media;
+class QFileInfo;
 class QUrl;
 
 class TimeCode
@@ -22,6 +23,17 @@ private:
 	unsigned int time;
 };
 
+class MediaMetaInfo
+{
+public:
+	QString fileName;
+	QString track;
+	QString album;
+	QString artist;
+	QString tracknum;
+	bool valid;
+};
+
 class MediaPlayer : public QObject
 {
 	Q_OBJECT
@@ -30,6 +42,7 @@ public:
 	MediaPlayer();
 	~MediaPlayer();
 
+	MediaMetaInfo checkFileForMedia(const QFileInfo &fi) const;
 	Media *mediaObject() const;
 	TimeCode trackTime() const;
 

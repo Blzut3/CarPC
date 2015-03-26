@@ -25,6 +25,7 @@ add_executable(carplayer
 	cdripper.cpp
 	database.cpp
 	dbus.cpp
+	fsmedia.cpp
 	lcddisplay.cpp
 	main.cpp
 	media.cpp
@@ -43,6 +44,9 @@ add_executable(carplayer
 )
 
 target_link_libraries(carplayer displaydriver vlc pulse cddb ${QT_LIBRARIES})
+
+# Enable C++11
+target_compile_features(carplayer PUBLIC cxx_range_for cxx_nullptr cxx_generalized_initializers cxx_rvalue_references)
 
 set(OUTPUT_DIR ${CMAKE_BINARY_DIR} CACHE PATH "Directory where the executable will be created." )
 set_target_properties(carplayer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIR})
