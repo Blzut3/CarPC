@@ -9,12 +9,12 @@
 /**
  * Main page.  Displays the current playing track and what not.
  */
-class PlayerPage : public QObject, public Interface::Page
+class PlayerPage : public InterfacePage
 {
 	Q_OBJECT
 
 public:
-	PlayerPage();
+	PlayerPage(QObject *parent=nullptr);
 	~PlayerPage();
 
 	void draw();

@@ -73,5 +73,5 @@ private:
 
 	DPtr<MediaPlayer> d;
 
-	static MediaPlayer *staticPlayer;
+	static QScopedPointer<MediaPlayer> staticPlayer;
 };

@@ -4,9 +4,12 @@
 
 class QStringList;
 
-class AbstractMenuItemModel
+class AbstractMenuItemModel : public QObject
 {
+	Q_OBJECT
+
 public:
+	using QObject::QObject;
 	virtual ~AbstractMenuItemModel() {}
 
 	virtual unsigned int count() const=0;
@@ -16,6 +19,7 @@ public:
 class BasicMenuModel : public AbstractMenuItemModel
 {
 public:
+	using AbstractMenuItemModel::AbstractMenuItemModel;
 	~BasicMenuModel();
 
 	void clear();

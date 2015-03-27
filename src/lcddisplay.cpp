@@ -23,19 +23,27 @@ public:
 	QTimer buttonRefresher;
 	QTimer backlightTimeout;
 	QStack<QRect> clip;
+	short drawofsx, drawofsy;
 
 	unsigned short dirtyx1, dirtyx2, dirtyy1, dirtyy2;
 	bool bl;
+
+	void adjustCoords(int &x, int &y)
+	{
+		x += drawofsx;
+		y += drawofsy;
+	}
 };
 
 DPointeredNoCopy(LCDDisplay)
 
-LCDDisplay *LCDDisplay::staticInstance = NULL;
+QScopedPointer<LCDDisplay> LCDDisplay::staticInstance;
 static unsigned char buffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 static unsigned char oldbuffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 
 LCDDisplay::LCDDisplay()
 {
+	d->lastButton = 0;
 	memset(buffer, 0, sizeof(buffer));
 	memset(oldbuffer, 0, sizeof(oldbuffer));
 
@@ -51,6 +59,7 @@ LCDDisplay::LCDDisplay()
 	d->refresher.start();
 
 	d->clip.push(QRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT));
+	d->drawofsx = d->drawofsy = 0;
 	d->dirtyx1 = d->dirtyx2 = d->dirtyy1 = d->dirtyy2 = 0;
 
 	QImage logo(":/logo.png");
@@ -70,6 +79,8 @@ LCDDisplay::LCDDisplay()
 
 void LCDDisplay::drawImage(const QImage &source, int x, int y, bool masked)
 {
+	d->adjustCoords(x, y);
+
 	const QRect &clip = d->clip.top();
 	QImage image(source);
 
@@ -159,6 +170,9 @@ void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, 
 
 void LCDDisplay::fillRect(int x1, int y1, int x2, int y2, bool color)
 {
+	d->adjustCoords(x1, y1);
+	d->adjustCoords(x2, y2);
+
 	const QRect &clip = d->clip.top();
 
 	// Adjust so we're within the clipping rectangle
@@ -210,6 +224,12 @@ void LCDDisplay::pushClip(const QRect &rect)
 	d->clip.push(rect.intersected(currentClip));
 }
 
+void LCDDisplay::setOrigin(short x, short y)
+{
+	d->drawofsx = x;
+	d->drawofsy = y;
+}
+
 void LCDDisplay::sleepBacklight()
 {
 	if(d->bl)
@@ -219,7 +239,7 @@ void LCDDisplay::sleepBacklight()
 
 void LCDDisplay::startDisplay()
 {
-	staticInstance = new LCDDisplay();
+	staticInstance.reset(new LCDDisplay());
 }
 
 void LCDDisplay::update()

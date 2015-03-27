@@ -20,11 +20,7 @@ public:
 
 DPointered(PulseAudio)
 
-PulseAudio *PulseAudio::staticPulse;
-static void CleanupPulse()
-{
-	delete &PulseAudio::instance();
-}
+QScopedPointer<PulseAudio> PulseAudio::staticPulse;
 
 class PACallbacks
 {
@@ -112,6 +108,5 @@ void PulseAudio::setVolume(int volume, bool relative)
 
 void PulseAudio::startPulse()
 {
-	staticPulse = new PulseAudio();
-	atexit(CleanupPulse);
+	staticPulse.reset(new PulseAudio());
 }

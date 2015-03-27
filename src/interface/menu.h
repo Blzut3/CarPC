@@ -12,7 +12,7 @@ class AbstractMenuItemModel;
  * Defines a menu within the interface. Provides a list of options to pick from
  * handling large collections.
  */
-class Menu : public QObject, public Interface::Page
+class Menu : public InterfacePage
 {
 	Q_OBJECT
 
@@ -28,7 +28,7 @@ public:
 		DPtr<Item> d;
 	};
 
-	Menu(const QString &menuTitle);
+	Menu(const QString &menuTitle, QObject *parent=nullptr);
 	~Menu();
 
 	void draw();
@@ -40,7 +40,8 @@ public:
 	void setModel(AbstractMenuItemModel *model);
 
 signals:
-	void itemSelected(const Menu::Item &item);
+	void backedOut();
+	void itemSelected(const Menu::Item *item);
 
 protected:
 	unsigned int getSelected() const;

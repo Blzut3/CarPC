@@ -24,7 +24,7 @@ protected:
 	void start();
 
 private:
-	static UIController *staticInstance;
+	static QScopedPointer<UIController> staticInstance;
 
 	DPtr<UIController> d;
 };

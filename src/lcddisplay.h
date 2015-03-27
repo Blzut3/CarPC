@@ -51,6 +51,12 @@ public:
 	 */
 	void pushClip(const QRect &rect);
 
+	/**
+	 * Changes the origin of drawing so that entire contents can be shifted.
+	 * Doesn't affect the clipping region.
+	 */
+	void setOrigin(short x, short y);
+
 	static inline LCDDisplay &instance() { return *staticInstance; }
 	static void startDisplay();
 
@@ -71,7 +77,7 @@ protected slots:
 	void updateButtons();
 
 private:
-	static LCDDisplay *staticInstance;
+	static QScopedPointer<LCDDisplay> staticInstance;
 
 	DPtr<LCDDisplay> d;
 };

@@ -47,8 +47,6 @@ DBus::~DBus()
 	// Release our media devices!
 	for(auto dev : d->activeDevices)
 		dev->remove();
-
-	delete d->udisks;
 }
 
 void DBus::checkEjectableDrive(const QDBusObjectPath &device)

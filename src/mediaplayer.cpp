@@ -13,7 +13,7 @@
 
 class VLCThread;
 
-MediaPlayer *MediaPlayer::staticPlayer = NULL;
+QScopedPointer<MediaPlayer> MediaPlayer::staticPlayer;
 
 DClass<MediaPlayer>
 {
@@ -39,7 +39,7 @@ DPointeredNoCopy(MediaPlayer)
 class VLCThread : public QThread
 {
 public:
-	VLCThread(MediaPlayer * const mp) : mp(mp)
+	VLCThread(MediaPlayer * const mp) : QThread(mp), mp(mp)
 	{
 	}
 
@@ -102,8 +102,6 @@ MediaPlayer::~MediaPlayer()
 
 	libvlc_media_player_release(d->mp);
 	libvlc_release(d->vlc);
-
-	delete d->thread;
 }
 
 void MediaPlayer::buttonPressed(int button)
@@ -219,7 +217,7 @@ void MediaPlayer::signalNextTrack()
 
 void MediaPlayer::startPlayer()
 {
-	staticPlayer = new MediaPlayer();
+	staticPlayer.reset(new MediaPlayer());
 }
 
 void MediaPlayer::stop()

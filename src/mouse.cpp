@@ -20,7 +20,7 @@ DPointeredNoCopy(Mouse)
 class MouseDeviceReader : public QThread
 {
 public:
-	MouseDeviceReader(Mouse *device) : device(device)
+	MouseDeviceReader(Mouse *device) : QThread(device), device(device)
 	{
 	}
 
@@ -70,8 +70,6 @@ Mouse::~Mouse()
 {
 	d->reader->terminate();
 	d->reader->wait();
-
-	delete d->reader;
 }
 
 qint8 Mouse::axisRate(Mouse::Axis axis)

@@ -35,6 +35,7 @@ add_executable(carplayer
 	uicontroller.cpp
 	dbus/device.cpp
 	interface/interface.cpp
+	interface/mainmenumodel.cpp
 	interface/menu.cpp
 	interface/menumodel.cpp
 	interface/playerpage.cpp

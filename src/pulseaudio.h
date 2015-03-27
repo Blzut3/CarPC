@@ -26,5 +26,5 @@ private:
 
 	DPtr<PulseAudio> d;
 
-	static PulseAudio *staticPulse;
+	static QScopedPointer<PulseAudio> staticPulse;
 };

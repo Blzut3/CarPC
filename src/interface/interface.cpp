@@ -7,20 +7,22 @@
 
 DClass<Interface>
 {
-	QLinkedList<Interface::Page *> pages;
+	QLinkedList<InterfacePage *> pages;
+
+	double slidePos;
 };
 
 DPointered(Interface)
 
-Interface::Interface()
+Interface::Interface(QObject *parent) : QObject(parent)
 {
 	LCDDisplay::instance().fillRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
+
+	d->slidePos = 0;
 }
 
 Interface::~Interface()
 {
-	foreach(Page *page, d->pages)
-		delete page;
 }
 
 void Interface::draw(bool noInterface)
@@ -38,19 +40,22 @@ void Interface::draw(bool noInterface)
 
 	if(!d->pages.isEmpty())
 	{
-		Page &currentPage = *d->pages.last();
+		InterfacePage &currentPage = *d->pages.last();
 
 		if(!noInterface)
 			display.drawText(currentPage.title(), 0, 0);
 
 		// Ensure our pages don't write over the info areas
 		display.pushClip(QRect(0, INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-2*INFO_MARGINS-1));
+		display.setOrigin((1.0-d->slidePos)*256, 0);
+		d->slidePos = qMin<double>(d->slidePos+0.1, 1.0);
 		currentPage.draw();
 		display.popClip();
 	}
 }
 
-void Interface::pushPage(Page *page)
+void Interface::pushPage(InterfacePage *page)
 {
 	d->pages.append(page);
+	d->slidePos = 0;
 }

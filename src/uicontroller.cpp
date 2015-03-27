@@ -2,6 +2,7 @@
 #include "mouse.h"
 #include "uicontroller.h"
 #include "interface/interface.h"
+#include "interface/mainmenumodel.h"
 #include "interface/menu.h"
 #include "interface/menumodel.h"
 #include "interface/playerpage.h"
@@ -9,7 +10,7 @@
 #include <QDebug>
 #include <QStringList>
 
-UIController *UIController::staticInstance;
+QScopedPointer<UIController> UIController::staticInstance;
 
 DClass<UIController>
 {
@@ -27,20 +28,14 @@ UIController::UIController()
 {
 	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
 
-	d->mainMenu = new Menu(QObject::tr("Main Menu"));
-
-	QStringList mainMenuItems;
-	mainMenuItems << "Play Music"
-		<< "Manage Bluetooth"
-		<< "Settings";
-	BasicMenuModel *model = new BasicMenuModel();
-	model->setItems(mainMenuItems);
+	d->mainMenu = new Menu(QObject::tr("Main Menu"), this);
+	MainMenuModel *model = new MainMenuModel();
 	d->mainMenu->setModel(model);
 
-	//d->interface.pushPage(d->mainMenu);
+	d->interface.pushPage(d->mainMenu);
 
-	d->playerPage = new PlayerPage();
-	d->interface.pushPage(d->playerPage);
+	d->playerPage = new PlayerPage(this);
+	//d->interface.pushPage(d->playerPage);
 }
 
 void UIController::doAnimations()
@@ -63,7 +58,7 @@ void UIController::start()
 
 void UIController::startController()
 {
-	staticInstance = new UIController();
+	staticInstance.reset(new UIController());
 
 	staticInstance->start();
 }

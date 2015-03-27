@@ -17,7 +17,7 @@ public:
 
 DPointered(PlayerPage)
 
-PlayerPage::PlayerPage()
+PlayerPage::PlayerPage(QObject *parent) : InterfacePage(parent)
 {
 	d->mediaObject = NULL;
 	d->metaUpdated = false;

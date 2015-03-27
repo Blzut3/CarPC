@@ -90,8 +90,6 @@ MediaDevice::~MediaDevice()
 		QDBusPendingReply<> reply = d->dev->FilesystemUnmount(QStringList());
 		reply.waitForFinished();
 	}
-
-	delete d->dev;
 }
 
 QString MediaDevice::deviceLabel() const

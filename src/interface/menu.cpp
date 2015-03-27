@@ -3,6 +3,7 @@
 #include "lcddisplay.h"
 
 #include <cmath>
+#include <QDebug>
 
 static const int ITEM_SIZE = 13;
 
@@ -36,7 +37,7 @@ DClass<Menu>
 
 DPointered(Menu)
 
-Menu::Menu(const QString &menuTitle)
+Menu::Menu(const QString &menuTitle, QObject *parent) : InterfacePage(parent)
 {
 	d->title = menuTitle;
 	d->model = new BasicMenuModel();
@@ -47,7 +48,6 @@ Menu::Menu(const QString &menuTitle)
 
 Menu::~Menu()
 {
-	delete d->model;
 }
 
 void Menu::draw()
@@ -99,20 +99,32 @@ void Menu::mouseMoved(qint8 x, qint8 y)
 {
 	static const double SENSITIVITY = 0.8;
 
-	if(qAbs(x) < 8)
+	if(qAbs(x) < 16)
 	{
 		d->velocity = static_cast<int>(y*SENSITIVITY);
 		if(d->velocity != 0)
 			d->target = qMax<int>(0, getSelected() + (d->velocity > 0 ? 1 : -1));
 	}
+	else
+	{
+		if(x > 0)
+			emit itemSelected(d->model->item(getSelected()));
+		else
+			emit backedOut();
+	}
 }
 
 void Menu::setModel(AbstractMenuItemModel *model)
 {
-	if(!model)
-		return;
-
 	delete d->model;
+
+	if(!model)
+	{
+		d->model = new BasicMenuModel();
+		return;
+	}
+
+	model->setParent(this);
 	d->model = model;
 }
 
