@@ -50,7 +50,7 @@ Menu::~Menu()
 {
 }
 
-void Menu::draw()
+void Menu::draw(bool)
 {
 	static const unsigned int INDEX_WIDTH = 32;
 	static const unsigned int SELECTION_Y1 = (LCDDisplay::HEIGHT/2)-7;

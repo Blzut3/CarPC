@@ -36,6 +36,7 @@ public:
 	~Mouse();
 
 	qint8 axisRate(Axis axis);
+	void clearAxes();
 	bool hasMouseMoved() const;
 
 signals:

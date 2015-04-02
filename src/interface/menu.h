@@ -31,7 +31,7 @@ public:
 	Menu(const QString &menuTitle, QObject *parent=nullptr);
 	~Menu();
 
-	void draw();
+	void draw(bool fullupdate);
 	AbstractMenuItemModel *model() const;
 	void mouseButtonPressed(Mouse::Button button);
 	void mouseMoved(qint8 x, qint8 y);

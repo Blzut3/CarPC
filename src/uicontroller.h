@@ -4,6 +4,8 @@
 
 #include <QObject>
 
+class InterfacePage;
+
 /**
  * Main logic controller for the interface.
  */
@@ -18,10 +20,15 @@ public:
 public slots:
 	void doAnimations();
 
+	void handlePageExit();
+	void handleSelection();
+
 protected:
 	UIController();
 
+	void handleAnimation();
 	void start();
+	void pushPage(InterfacePage *);
 
 private:
 	static QScopedPointer<UIController> staticInstance;

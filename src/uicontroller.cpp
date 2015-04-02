@@ -12,14 +12,23 @@
 
 QScopedPointer<UIController> UIController::staticInstance;
 
+enum Animation
+{
+	ANIM_None,
+	ANIM_SlideIn,
+	ANIM_SlideOut
+};
+
 DClass<UIController>
 {
-	Private() : mouse("/dev/input/mice") {}
+	Private() : mouse("/dev/input/mice"), animating(ANIM_None) {}
 
 	Interface interface;
 	Menu *mainMenu;
 	PlayerPage *playerPage;
 	Mouse mouse;
+
+	Animation animating;
 };
 
 DPointeredNoCopy(UIController)
@@ -29,6 +38,8 @@ UIController::UIController()
 	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
 
 	d->mainMenu = new Menu(QObject::tr("Main Menu"), this);
+	connect(d->mainMenu, SIGNAL(itemSelected(const Menu::Item *)), SLOT(handleSelection()));
+	connect(d->mainMenu, SIGNAL(backedOut()), SLOT(handlePageExit()));
 	MainMenuModel *model = new MainMenuModel();
 	d->mainMenu->setModel(model);
 
@@ -40,15 +51,70 @@ UIController::UIController()
 
 void UIController::doAnimations()
 {
-	if(d->mouse.hasMouseMoved())
+	if(d->animating == ANIM_None)
 	{
-		quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
-		quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
-		d->mainMenu->mouseMoved(x, y);
+		if(d->mouse.hasMouseMoved())
+		{
+			quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
+			quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
+			d->mainMenu->mouseMoved(x, y);
+		}
+		d->mainMenu->tick();
 	}
-	d->mainMenu->tick();
+	else
+	{
+		d->mouse.clearAxes();
+	}
 
 	d->interface.draw(true);
+
+	handleAnimation();
+}
+
+void UIController::handleAnimation()
+{
+	static const double SLIDE_SPEED = 0.2;
+
+	switch(d->animating)
+	{
+	default:
+		d->animating = ANIM_None;
+		break;
+	case ANIM_SlideIn:
+		d->interface.setSlide(qMax<double>(0.0, d->interface.slide()-SLIDE_SPEED));
+		if(d->interface.slide() < 0.001)
+			d->animating = ANIM_None;
+		break;
+	case ANIM_SlideOut:
+		if(d->interface.slide() >= 0.990)
+		{
+			d->animating = ANIM_None;
+			d->interface.popPage();
+			d->interface.setSlide(0.0);
+		}
+		else
+			d->interface.setSlide(qMin<double>(1.0, d->interface.slide()+SLIDE_SPEED));
+		break;
+	}
+}
+
+void UIController::handlePageExit()
+{
+	if(!d->interface.atRoot())
+		d->animating = ANIM_SlideOut;
+}
+
+void UIController::handleSelection()
+{
+	pushPage(d->playerPage);
+}
+
+void UIController::pushPage(InterfacePage *page)
+{
+	d->animating = ANIM_SlideIn;
+	d->interface.setSlide(1.0);
+
+	d->interface.pushPage(page);
 }
 
 void UIController::start()

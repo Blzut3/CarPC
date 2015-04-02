@@ -17,7 +17,7 @@ public:
 	PlayerPage(QObject *parent=nullptr);
 	~PlayerPage();
 
-	void draw();
+	void draw(bool fullupdate);
 	QString title() const;
 
 protected slots:

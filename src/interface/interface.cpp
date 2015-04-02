@@ -3,13 +3,14 @@
 #include "lcddisplay.h"
 
 #include <QIcon>
-#include <QLinkedList>
+#include <QList>
 
 DClass<Interface>
 {
-	QLinkedList<InterfacePage *> pages;
+	QList<InterfacePage *> pages;
 
 	double slidePos;
+	double lastSlidePos;
 };
 
 DPointered(Interface)
@@ -25,9 +26,15 @@ Interface::~Interface()
 {
 }
 
+bool Interface::atRoot() const
+{
+	return d->pages.size() <= 1;
+}
+
 void Interface::draw(bool noInterface)
 {
 	LCDDisplay &display = LCDDisplay::instance();
+	display.setOrigin(0, 0);
 
 	if(!noInterface)
 	{
@@ -47,9 +54,24 @@ void Interface::draw(bool noInterface)
 
 		// Ensure our pages don't write over the info areas
 		display.pushClip(QRect(0, INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-2*INFO_MARGINS-1));
-		display.setOrigin((1.0-d->slidePos)*256, 0);
-		d->slidePos = qMin<double>(d->slidePos+0.1, 1.0);
-		currentPage.draw();
+
+		if(qAbs(d->slidePos) >= 1.0/LCDDisplay::WIDTH)
+		{
+			if(d->pages.size() > 1)
+			{
+				InterfacePage &lastPage = *d->pages[d->pages.size()-2];
+				lastPage.draw(false);
+			}
+			else
+				display.fillRect(0, INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS-1, 0);
+			display.setOrigin(d->slidePos*LCDDisplay::WIDTH, 0);
+			currentPage.draw(true);
+		}
+		else
+			currentPage.draw(d->lastSlidePos != d->slidePos);
+
+		d->lastSlidePos = d->slidePos;
+
 		display.popClip();
 	}
 }
@@ -57,5 +79,19 @@ void Interface::draw(bool noInterface)
 void Interface::pushPage(InterfacePage *page)
 {
 	d->pages.append(page);
-	d->slidePos = 0;
+}
+
+InterfacePage *Interface::popPage()
+{
+	return d->pages.takeLast();
+}
+
+void Interface::setSlide(double pos)
+{
+	d->slidePos = pos;
+}
+
+double Interface::slide() const
+{
+	return d->slidePos;
 }

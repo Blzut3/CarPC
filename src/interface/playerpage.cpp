@@ -32,9 +32,12 @@ PlayerPage::~PlayerPage()
 		d->mediaObject->dereference();
 }
 
-void PlayerPage::draw()
+void PlayerPage::draw(bool fullupdate)
 {
 	LCDDisplay &display = LCDDisplay::instance();
+
+	if(fullupdate)
+		d->metaUpdated = true;
 
 	if(d->metaUpdated)
 	{

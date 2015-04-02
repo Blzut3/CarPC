@@ -80,6 +80,11 @@ qint8 Mouse::axisRate(Mouse::Axis axis)
 	return ret;
 }
 
+void Mouse::clearAxes()
+{
+	d->oldData.axis[0] = d->oldData.axis[1] = 0;
+}
+
 bool Mouse::hasMouseMoved() const
 {
 	return d->hasMoved;

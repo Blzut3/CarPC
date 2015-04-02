@@ -13,8 +13,9 @@ public:
 	using QObject::QObject;
 	virtual ~InterfacePage() {}
 
-	virtual void draw()=0;
-	virtual void inputPadSwipe(int velx, int vely) {}
+	virtual void draw(bool fullupdate)=0;
+	virtual void mouseMoved(int velx, int vely) {}
+	virtual void tick() {}
 	virtual QString title() const=0;
 };
 
@@ -32,8 +33,12 @@ public:
 	Interface(QObject *parent=nullptr);
 	~Interface();
 
+	bool atRoot() const;
 	void draw(bool noInterface=false);
 	void pushPage(InterfacePage *page);
+	InterfacePage *popPage();
+	void setSlide(double pos);
+	double slide() const;
 
 private:
 	DPtr<Interface> d;
