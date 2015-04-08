@@ -51,7 +51,7 @@ signals:
 
 private:
 	bool mountFileSystem();
-	void scanAudioCD();
+	bool scanAudioCD();
 	void scanFileSystem();
 
 	DPtr<MediaDevice> d;

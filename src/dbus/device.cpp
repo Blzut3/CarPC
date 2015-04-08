@@ -71,9 +71,10 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 		d->deviceLabel = "CD Audio";
 		d->discInfo.numTracks = d->dev->opticalDiscNumTracks();
 		qDebug() << "Optical disc inserted with " << d->discInfo.numTracks << " tracks";
-		scanAudioCD();
-
-		new CDRipper(this);
+		if(scanAudioCD())
+			new CDRipper(this);
+		else if(mountFileSystem())
+			scanFileSystem();
 	}
 	else
 	{
@@ -204,7 +205,8 @@ void MediaDevice::remove()
 	}
 }
 
-void MediaDevice::scanAudioCD()
+// Returns true for Audio, false for Data.
+bool MediaDevice::scanAudioCD()
 {
 	static const int CDID_SIZE = 1+1+4+4*99;
 	quint8 cdidData[CDID_SIZE];
@@ -214,7 +216,7 @@ void MediaDevice::scanAudioCD()
 	if(fd < 0)
 	{
 		qDebug() << "Error reading CD!\n";
-		return;
+		return false;
 	}
 
 	cdrom_tochdr tocHeader;
@@ -269,9 +271,17 @@ void MediaDevice::scanAudioCD()
 
 		if(entry.cdte_ctrl & CDROM_DATA_TRACK)
 		{
-			if(t == tocHeader.cdth_trk0)
+			qDebug() << "Track is DATA!";
+			if(t == tocHeader.cdth_trk0) // DATA first? (Game discs)
+			{
+				if(t == tocHeader.cdth_trk1) // first and last = data disc, don't rip.
+				{
+					close(fd);
+					return false;
+				}
 				needStart = true;
-			else
+			}
+			else // DATA last? (Mixed mode music)
 			{
 				end = entry.cdte_addr.lba - 1;
 				break;
@@ -302,6 +312,7 @@ void MediaDevice::scanAudioCD()
 	qDebug() << d->discTimeCodes;
 
 	close(fd);
+	return true;
 }
 
 #include "fsmedia.h"
