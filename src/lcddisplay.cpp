@@ -37,12 +37,15 @@ public:
 
 DPointeredNoCopy(LCDDisplay)
 
-QScopedPointer<LCDDisplay> LCDDisplay::staticInstance;
+LCDDisplay *LCDDisplay::staticInstance;
 static unsigned char buffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 static unsigned char oldbuffer[LCDDisplay::WIDTH*LCDDisplay::HEIGHT];
 
 LCDDisplay::LCDDisplay()
 {
+	if(!staticInstance)
+		staticInstance = this;
+
 	d->lastButton = 0;
 	memset(buffer, 0, sizeof(buffer));
 	memset(oldbuffer, 0, sizeof(oldbuffer));
@@ -235,11 +238,6 @@ void LCDDisplay::sleepBacklight()
 	if(d->bl)
 		drv_pLG_backlight(false);
 	d->bl = false;
-}
-
-void LCDDisplay::startDisplay()
-{
-	staticInstance.reset(new LCDDisplay());
 }
 
 void LCDDisplay::update()

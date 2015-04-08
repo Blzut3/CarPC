@@ -13,7 +13,7 @@
 
 class VLCThread;
 
-QScopedPointer<MediaPlayer> MediaPlayer::staticPlayer;
+MediaPlayer *MediaPlayer::staticPlayer;
 
 DClass<MediaPlayer>
 {
@@ -78,6 +78,9 @@ private:
 
 MediaPlayer::MediaPlayer()
 {
+	if(!staticPlayer)
+		staticPlayer = this;
+
 	d->vlcMutex.lock();
 
 	qDebug() << "Starting VLC media player:" << libvlc_get_version();
@@ -213,11 +216,6 @@ void MediaPlayer::signalNextTrack()
 {
 	d->watchPoint = -1;
 	emit trackFinished();
-}
-
-void MediaPlayer::startPlayer()
-{
-	staticPlayer.reset(new MediaPlayer());
 }
 
 void MediaPlayer::stop()

@@ -28,6 +28,7 @@ public:
 	QDir path;
 
 	bool isEjectable;
+	bool isOptical;
 	bool audioDisc;
 	QString discTimeCodes;
 	MediaDevice::AudioDiscInfo discInfo;
@@ -37,6 +38,8 @@ public:
 
 DPointeredNoCopy(MediaDevice)
 
+// In the case of an error, throws a boolean stating if the drive was an
+// optical drive.
 MediaDevice::MediaDevice(const QDBusObjectPath &path)
 {
 	d->dev = new Device("org.freedesktop.UDisks", path.path(), QDBusConnection::systemBus(), this);
@@ -47,6 +50,19 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 
 	// Register CD Drive
 	d->isEjectable = d->dev->driveIsMediaEjectable();
+	d->isOptical = false;
+	if(d->isEjectable)
+	{
+		QStringList mediaTypes = d->dev->driveMediaCompatibility();
+		foreach(const QString &type, mediaTypes)
+		{
+			if(type.contains("optical"))
+			{
+				d->isOptical = true;
+				break;
+			}
+		}
+	}
 
 	d->mustUnmount = false;
 	d->audioDisc = d->dev->deviceIsOpticalDisc();
@@ -71,11 +87,11 @@ MediaDevice::MediaDevice(const QDBusObjectPath &path)
 			|| d->dev->deviceIsSystemInternal()
 			|| d->dev->partitionType() == "0x05" // Extended partition
 			|| d->dev->idType() == "swap")
-			throw d->isEjectable;
+			throw d->isOptical;
 
 		// Attempt to mount our file system and reject if it fails.
 		if(!mountFileSystem())
-			throw d->isEjectable;
+			throw d->isOptical;
 
 		scanFileSystem();
 	}
@@ -110,6 +126,11 @@ QString MediaDevice::discTimeCodes() const
 bool MediaDevice::isEjectable() const
 {
 	return d->isEjectable;
+}
+
+bool MediaDevice::isOptical() const
+{
+	return d->isOptical;
 }
 
 bool MediaDevice::isPresent() const

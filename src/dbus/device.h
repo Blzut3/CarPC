@@ -32,6 +32,7 @@ public:
 	QString discTimeCodes() const;
 
 	bool isEjectable() const;
+	bool isOptical() const;
 	bool isPresent() const;
 
 	QDir mountPath() const;

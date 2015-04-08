@@ -68,7 +68,7 @@ void UIController::doAnimations()
 		d->mouse.clearAxes();
 	}
 
-	d->interface.draw(true);
+	d->interface.draw();
 
 	handleAnimation();
 }
@@ -114,7 +114,6 @@ void UIController::handleSelection()
 #include "pulseaudio.h"
 void UIController::mouseButtonPressed(Mouse::Button button)
 {
-	qDebug() << button;
 	switch(button)
 	{
 		default: break;

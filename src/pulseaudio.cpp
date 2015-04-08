@@ -20,7 +20,7 @@ public:
 
 DPointered(PulseAudio)
 
-QScopedPointer<PulseAudio> PulseAudio::staticPulse;
+PulseAudio *PulseAudio::staticPulse;
 
 class PACallbacks
 {
@@ -58,6 +58,9 @@ public:
 
 PulseAudio::PulseAudio()
 {
+	if(!staticPulse)
+		staticPulse = this;
+
 	d->channels = 0;
 	d->volume = 10;
 
@@ -95,6 +98,8 @@ void PulseAudio::mouseButtonPressed(Mouse::Button button)
 
 void PulseAudio::setVolume(int volume, bool relative)
 {
+	int oldvolume = d->volume;
+
 	if(relative)
 		d->volume += volume;
 	else
@@ -105,16 +110,19 @@ void PulseAudio::setVolume(int volume, bool relative)
 	else if(d->volume > 100)
 		d->volume = 100;
 
+	if(d->volume != oldvolume)
+		emit volumeChanged(d->volume);
+
 	if(!d->channels)
 		return;
 
 	qDebug() << "Setting volume to" << d->volume << d->channels;
-	static pa_cvolume paVolume;
+	pa_cvolume paVolume;
 	pa_cvolume_set(pa_cvolume_init(&paVolume), d->channels, pa_sw_volume_from_linear(static_cast<double>(d->volume)/200.0));
 	pa_context_set_sink_volume_by_index(d->context, 0, &paVolume, PACallbacks::contextSuccess, this);
 }
 
-void PulseAudio::startPulse()
+int PulseAudio::volume() const
 {
-	staticPulse.reset(new PulseAudio());
+	return d->volume;
 }

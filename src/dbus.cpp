@@ -14,31 +14,41 @@ DClass<DBus>
 public:
 	UDisks *udisks;
 
+	// Counts the number of CDs inserted since in theory we could hook up a
+	// USB CD drive because why not?
+	unsigned short cdStatus;
+
 	QHash<QString, MediaDevice *> activeDevices;
-	QSet<QString> ejectableSet;
+	QSet<QString> opticalSet;
 };
 
 DPointered(DBus)
 
+DBus *DBus::staticInstance;
+
 DBus::DBus()
 {
+	if(!staticInstance)
+		staticInstance = this;
+
 	d->udisks = new UDisks("org.freedesktop.UDisks", "/org/freedesktop/UDisks", QDBusConnection::systemBus(), this);
 	QDBusPendingReply<QList<QDBusObjectPath> > enumeration = d->udisks->EnumerateDevices();
 
 	connect(d->udisks, SIGNAL(DeviceAdded(const QDBusObjectPath &)), SLOT(deviceAdded(const QDBusObjectPath &)));
 	connect(d->udisks, SIGNAL(DeviceRemoved(const QDBusObjectPath &)), SLOT(deviceRemoved(const QDBusObjectPath &)));
-	connect(d->udisks, SIGNAL(DeviceChanged(const QDBusObjectPath &)), SLOT(checkEjectableDrive(const QDBusObjectPath &)));
+	connect(d->udisks, SIGNAL(DeviceChanged(const QDBusObjectPath &)), SLOT(checkOpticalDrive(const QDBusObjectPath &)));
 	qDebug() << "DBus ready!" << d->udisks->daemonVersion();
+
+	d->cdStatus = 0;
 
 	enumeration.waitForFinished();
 	foreach(const QDBusObjectPath &path, enumeration.value())
 	{
-		if(deviceAdded(path))
-		{
-			// Handle CD drive
-			qDebug() << "Device is CD drive.";
-			d->ejectableSet.insert(path.path());
-		}
+		bool valid = deviceAdded(path);
+
+		// Count disc drives with CDs already in them.
+		if(valid && d->opticalSet.contains(path.path()))
+			++d->cdStatus;
 	}
 }
 
@@ -49,43 +59,71 @@ DBus::~DBus()
 		dev->remove();
 }
 
-void DBus::checkEjectableDrive(const QDBusObjectPath &device)
+bool DBus::cdInDrive() const
 {
-	// Do CD Drive Stuff
-	if(!d->ejectableSet.contains(device.path()))
-		return;
-
-	deviceAdded(device);
+	return d->cdStatus > 0;
 }
 
+void DBus::checkOpticalDrive(const QDBusObjectPath &device)
+{
+	// Optical drives don't disappear from the system when their media is
+	// removed, instead they simply change state.  Contrast to say a Zip drive
+	// which will create a new partition.
+	if(!d->opticalSet.contains(device.path()))
+		return;
+
+	// Disc added or removed
+	bool wasActive = d->activeDevices.contains(device.path());
+	if(deviceAdded(device))
+	{
+		if(!wasActive)
+		{
+			++d->cdStatus;
+			emit cdStatusChanged(d->cdStatus > 0);
+		}
+	}
+	else
+	{
+		if(wasActive)
+		{
+			--d->cdStatus;
+			emit cdStatusChanged(d->cdStatus > 0);
+
+			d->activeDevices.remove(device.path());
+		}
+	}
+}
+
+// Returns true if the newly added device is usable for media.
 bool DBus::deviceAdded(const QDBusObjectPath &device)
 {
-	bool retEjectable = false;
+	bool retOptical = false;
 	MediaDevice *dev = NULL;
 
 	try
 	{
 		dev = new MediaDevice(device);
-		retEjectable = dev->isEjectable();
+		retOptical = dev->isOptical();
 	}
-	catch(bool isEjectable)
+	catch(bool isOptical)
 	{
 		qDebug() << "Device" << device.path() << "rejected!";
-		retEjectable = isEjectable;
+		retOptical = isOptical;
 	}
 
 	if(dev)
-	{
 		d->activeDevices.insert(device.path(), dev);
-	}
 
-	return retEjectable;
+	if(retOptical)
+		d->opticalSet.insert(device.path());
+
+	return dev != NULL;
 }
 
 void DBus::deviceRemoved(const QDBusObjectPath &device)
 {
-	if(d->ejectableSet.contains(device.path()))
-		d->ejectableSet.remove(device.path());
+	if(d->opticalSet.contains(device.path()))
+		d->opticalSet.remove(device.path());
 
 	if(d->activeDevices.contains(device.path()))
 	{

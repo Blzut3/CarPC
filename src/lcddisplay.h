@@ -58,7 +58,6 @@ public:
 	void setOrigin(short x, short y);
 
 	static inline LCDDisplay &instance() { return *staticInstance; }
-	static void startDisplay();
 
 public slots:
 	void update();
@@ -77,7 +76,7 @@ protected slots:
 	void updateButtons();
 
 private:
-	static QScopedPointer<LCDDisplay> staticInstance;
+	static LCDDisplay *staticInstance;
 
 	DPtr<LCDDisplay> d;
 };

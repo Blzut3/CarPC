@@ -1,6 +1,7 @@
 #include "interface/interface.h"
 #include "interface/menu.h"
 #include "lcddisplay.h"
+#include "dbus.h"
 
 #include <QIcon>
 #include <QList>
@@ -11,6 +12,9 @@ DClass<Interface>
 
 	double slidePos;
 	double lastSlidePos;
+	bool cdStatus;
+	bool updateIndicators;
+	bool updateStatus;
 };
 
 DPointered(Interface)
@@ -19,7 +23,11 @@ Interface::Interface(QObject *parent) : QObject(parent)
 {
 	LCDDisplay::instance().fillRect(0, 0, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
 
-	d->slidePos = 0;
+	d->slidePos = d->lastSlidePos = 0;
+	d->cdStatus = DBus::instance().cdInDrive();
+	d->updateIndicators = d->updateStatus = true;
+
+	connect(&DBus::instance(), SIGNAL(cdStatusChanged(bool)), SLOT(setCDStatus(bool)));
 }
 
 Interface::~Interface()
@@ -38,23 +46,33 @@ void Interface::draw(bool noInterface)
 
 	if(!noInterface)
 	{
-		display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
-		display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
+		if(d->updateIndicators)
+		{
+			display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
+			display.fillRect(0, 0, LCDDisplay::WIDTH, INFO_MARGINS-1, 0);
 
-		QImage icon(":/btconn.png");
-		display.drawImage(icon, LCDDisplay::WIDTH-12, 0);
-		QImage icon2(":/cdin.png");
-		display.drawImage(icon2, LCDDisplay::WIDTH-24, 0);
+			if(d->cdStatus)
+			{
+				QImage cdicon(":/cdin.png");
+				display.drawImage(cdicon, LCDDisplay::WIDTH-12, 0);
+			}
+		}
 
-		display.drawText("Track 1", 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
-		display.drawText("0:01:32", 256, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
+		if(d->updateStatus)
+		{
+			display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
+			display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
+
+			display.drawText("Track 1", 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
+			display.drawText("0:01:32", 256, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
+		}
 	}
 
 	if(!d->pages.isEmpty())
 	{
 		InterfacePage &currentPage = *d->pages.last();
 
-		if(!noInterface)
+		if(d->updateIndicators)
 			display.drawText(currentPage.title(), 0, 0);
 
 		// Ensure our pages don't write over the info areas
@@ -79,6 +97,8 @@ void Interface::draw(bool noInterface)
 
 		display.popClip();
 	}
+
+	d->updateIndicators = d->updateStatus = false;
 }
 
 void Interface::pushPage(InterfacePage *page)
@@ -89,6 +109,12 @@ void Interface::pushPage(InterfacePage *page)
 InterfacePage *Interface::popPage()
 {
 	return d->pages.takeLast();
+}
+
+void Interface::setCDStatus(bool indrive)
+{
+	d->cdStatus = indrive;
+	d->updateIndicators = true;
 }
 
 void Interface::setSlide(double pos)

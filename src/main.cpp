@@ -25,9 +25,9 @@ int main(int argc, char* argv[])
 	libcddb_init();
 
 	{
-		LCDDisplay::startDisplay();
-		MediaPlayer::startPlayer();
-		PulseAudio::startPulse();
+		LCDDisplay lcd;
+		MediaPlayer mp;
+		PulseAudio pa;
 
 		Database db;
 		DBus dbus;

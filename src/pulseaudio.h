@@ -13,12 +13,16 @@ public:
 	PulseAudio();
 	~PulseAudio();
 
-	static void startPulse();
 	static inline PulseAudio &instance() { return *staticPulse; }
+
+	int volume() const;
 
 public slots:
 	void setVolume(int volume, bool relative);
 	void mouseButtonPressed(Mouse::Button button);
+
+signals:
+	void volumeChanged(int value);
 
 protected slots:
 	void lcdButtonPressed(int button);
@@ -28,5 +32,5 @@ private:
 
 	DPtr<PulseAudio> d;
 
-	static QScopedPointer<PulseAudio> staticPulse;
+	static PulseAudio *staticPulse;
 };

@@ -46,7 +46,6 @@ public:
 	Media *mediaObject() const;
 	TimeCode trackTime() const;
 
-	static void startPlayer();
 	static inline MediaPlayer &instance() { return *staticPlayer; }
 
 public slots:
@@ -73,5 +72,5 @@ private:
 
 	DPtr<MediaPlayer> d;
 
-	static QScopedPointer<MediaPlayer> staticPlayer;
+	static MediaPlayer *staticPlayer;
 };

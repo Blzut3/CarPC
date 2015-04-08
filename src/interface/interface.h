@@ -40,6 +40,9 @@ public:
 	void setSlide(double pos);
 	double slide() const;
 
+public slots:
+	void setCDStatus(bool indrive);
+
 private:
 	DPtr<Interface> d;
 };
