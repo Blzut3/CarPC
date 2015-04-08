@@ -58,6 +58,7 @@ void UIController::doAnimations()
 			quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
 			quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
 			d->mainMenu->mouseMoved(x, y);
+			LCDDisplay::instance().wakeBacklight();
 		}
 		d->mainMenu->tick();
 	}

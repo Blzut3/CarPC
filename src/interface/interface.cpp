@@ -41,8 +41,13 @@ void Interface::draw(bool noInterface)
 		display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
 		display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
 
-		//QImage icon(":/btconn.png");
-		//display.drawImage(icon, LCDDisplay::WIDTH-12, 0);
+		QImage icon(":/btconn.png");
+		display.drawImage(icon, LCDDisplay::WIDTH-12, 0);
+		QImage icon2(":/cdin.png");
+		display.drawImage(icon2, LCDDisplay::WIDTH-24, 0);
+
+		display.drawText("Track 1", 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
+		display.drawText("0:01:32", 256, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
 	}
 
 	if(!d->pages.isEmpty())

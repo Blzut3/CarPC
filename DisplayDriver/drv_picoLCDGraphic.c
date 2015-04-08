@@ -178,7 +178,7 @@ static int drv_pLG_open(void)
 
 static int drv_pLG_read(unsigned char *data, int size)
 {
-    return usb_interrupt_read(lcd, USB_ENDPOINT_IN + 1, (char *) data, size, 1000);
+    return usb_interrupt_read(lcd, USB_ENDPOINT_IN + 1, (char *) data, size, 5);
 }
 
 
@@ -273,7 +273,8 @@ void drv_pLG_blit(const unsigned char * const buffer,
 	const unsigned int row, const unsigned int col,
 	const unsigned int width, const unsigned int height)
 {
-    unsigned int r0, r1, c0, c1, r, c;
+    unsigned int r0, r1, c0, c1, r, c, i, j;
+	unsigned short dirty[8][4] = {0};
 
 	if(row < 0 || col < 0 || row + height > SCREEN_H || col + width > SCREEN_W)
 	{
@@ -297,14 +298,36 @@ void drv_pLG_blit(const unsigned char * const buffer,
 	}
 
     //DEBUG(fprintf(stderr, "In %s called with row %d col %d height %d width %d\n", __FUNCTION__, row, col, height, width));
+
+    // Determine the chips which need to be updated since chip switching is slow
+    // but updating the whole chip is just fine.  We have plenty of power to do
+    // this calculation by simply comparing the two buffers.
     for (r = r0; r < r1; r++) {
-		memcpy(pLG_framebuffer + r*SCREEN_W + c0, buffer + r*SCREEN_W + c0, c1-c0);
+		i = c0;
+		j = (c0/64 + 1)*64;
+		if(j > c1)
+			j = c1;
+		for (c = c0/64; c < (c1+63)/64;c++) {
+			//fprintf(stderr, "Comparing (%d, %d) %d %d -> %d\n", c, r, i, j, j-i);
+			if(memcmp(pLG_framebuffer + r*SCREEN_W + i, buffer + r*SCREEN_W + i, j-i)) {
+				dirty[r/8][c] = 1;
+				memcpy(pLG_framebuffer + r*SCREEN_W + i, buffer + r*SCREEN_W + i, j-i);
+			}
+			i = (c+1)*64;
+			j += 64;
+			if(j > c1)
+				j = c1;
+		}
     }
 
     // Update only the chips that need to be updated
     for(c = c0/64; c < (c1+63)/64;c++) {
 		for (r = r0/8; r < (r1+7)/8;r++) {
-			drv_pLG_update_img(c, r);
+			if(dirty[r][c])
+			{
+				fprintf(stderr, "Updating chip %d, %d\n", c, r);
+				drv_pLG_update_img(c, r);
+			}
 		}
 	}
 }
@@ -319,7 +342,9 @@ void drv_pLG_clear(void)
 	
 	int init, index;
 	unsigned char cs, line;
-	
+
+	memset(pLG_framebuffer, inverted, SCREEN_W*SCREEN_H);
+
 	drv_pLG_send(cmd, 3);
 
 	for (init = 0;init < 4;init++)
@@ -359,12 +384,12 @@ void drv_pLG_clear(void)
 			cmd3[10]=0x00;
 			cmd3[11]=32;
 			
-			unsigned char temp = inverted;
+			unsigned char temp = inverted ? 0xFF : 0x00;
 			
 			for (index=0;index<32;index++)
 			{
-    			    cmd3[12+index] = temp;
-    			}
+				cmd3[12+index] = temp;
+			}
 			
 			drv_pLG_send(cmd3,64);
 
@@ -378,7 +403,7 @@ void drv_pLG_clear(void)
 			
 			for (index=32;index<64;index++)
 			{
-			    temp = 0x00;
+			    //temp = 0x00;
 			    cmd4[5+(index-32)] = temp;
 			}
 			drv_pLG_send(cmd4,64);

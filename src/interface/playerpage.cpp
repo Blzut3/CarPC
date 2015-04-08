@@ -54,7 +54,7 @@ void PlayerPage::draw(bool fullupdate)
 		MediaPlayer &mp = MediaPlayer::instance();
 		TimeCode tc = mp.trackTime();
 		display.fillRect(140, Interface::INFO_MARGINS+1, LCDDisplay::WIDTH, Interface::INFO_MARGINS+13, 0);
-		display.drawText(QString("%1:%2:%3").arg(tc.hours(), 1, 10, QChar('0')).arg(tc.minutes(), 2, 10, QChar('0')).arg(tc.seconds(), 2, 10, QChar('0')), 140, 14);
+		display.drawText(QString("%1:%2:%3").arg(tc.hours(), 1, 10, QChar('0')).arg(tc.minutes(), 2, 10, QChar('0')).arg(tc.seconds(), 2, 10, QChar('0')), 256, 14, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
 	}
 }
 
