@@ -2,6 +2,7 @@
 #include "interface/menu.h"
 #include "lcddisplay.h"
 #include "dbus.h"
+#include "pulseaudio.h"
 
 #include <QIcon>
 #include <QList>
@@ -28,6 +29,7 @@ Interface::Interface(QObject *parent) : QObject(parent)
 	d->updateIndicators = d->updateStatus = true;
 
 	connect(&DBus::instance(), SIGNAL(cdStatusChanged(bool)), SLOT(setCDStatus(bool)));
+	connect(&PulseAudio::instance(), SIGNAL(volumeChanged(int)), SLOT(setVolume(int)));
 }
 
 Interface::~Interface()
@@ -51,11 +53,17 @@ void Interface::draw(bool noInterface)
 			display.fillRect(0, INFO_MARGINS, LCDDisplay::WIDTH, INFO_MARGINS, 1);
 			display.fillRect(0, 0, LCDDisplay::WIDTH, INFO_MARGINS-1, 0);
 
+			static const QRect volumeBounds(LCDDisplay::instance().measureText("20"));
+
 			if(d->cdStatus)
 			{
 				QImage cdicon(":/cdin.png");
-				display.drawImage(cdicon, LCDDisplay::WIDTH-12, 0);
+				display.drawImage(cdicon, LCDDisplay::WIDTH-volumeBounds.width()-24, 0);
 			}
+
+			QImage volicon(":/volume.png");
+			display.drawImage(volicon, LCDDisplay::WIDTH-volumeBounds.width()-12, 0);
+			display.drawText(QString("%1").arg(PulseAudio::instance().volume()/5), 256, 0, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
 		}
 
 		if(d->updateStatus)
@@ -101,14 +109,22 @@ void Interface::draw(bool noInterface)
 	d->updateIndicators = d->updateStatus = false;
 }
 
+InterfacePage *Interface::page() const
+{
+	return d->pages.last();
+}
+
 void Interface::pushPage(InterfacePage *page)
 {
 	d->pages.append(page);
+	d->updateIndicators = true;
 }
 
 InterfacePage *Interface::popPage()
 {
-	return d->pages.takeLast();
+	InterfacePage *ret = d->pages.takeLast();
+	d->updateIndicators = true;
+	return ret;
 }
 
 void Interface::setCDStatus(bool indrive)
@@ -120,6 +136,11 @@ void Interface::setCDStatus(bool indrive)
 void Interface::setSlide(double pos)
 {
 	d->slidePos = pos;
+}
+
+void Interface::setVolume(int)
+{
+	d->updateIndicators = true;
 }
 
 double Interface::slide() const

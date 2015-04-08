@@ -36,6 +36,7 @@ DPointeredNoCopy(UIController)
 UIController::UIController()
 {
 	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
+	connect(&LCDDisplay::instance(), SIGNAL(buttonPressed(int)), SLOT(lcdButtonPressed(int)));
 	connect(&d->mouse, SIGNAL(buttonPressed(Mouse::Button)), SLOT(mouseButtonPressed(Mouse::Button)));
 
 	d->mainMenu = new Menu(QObject::tr("Main Menu"), this);
@@ -109,6 +110,23 @@ void UIController::handlePageExit()
 void UIController::handleSelection()
 {
 	pushPage(d->playerPage);
+}
+
+void UIController::lcdButtonPressed(int button)
+{
+	switch(button)
+	{
+		case LCDDisplay::BUTTON_Return:
+			handlePageExit();
+			break;
+		case LCDDisplay::BUTTON_Home:
+			break;
+
+		// Pass the other three buttons on.
+		default:
+			d->interface.page()->handleButton(button);
+			break;
+	}
 }
 
 #include "pulseaudio.h"

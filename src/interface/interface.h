@@ -14,6 +14,7 @@ public:
 	virtual ~InterfacePage() {}
 
 	virtual void draw(bool fullupdate)=0;
+	virtual void handleButton(int button) {}
 	virtual void mouseMoved(int velx, int vely) {}
 	virtual void tick() {}
 	virtual QString title() const=0;
@@ -35,6 +36,7 @@ public:
 
 	bool atRoot() const;
 	void draw(bool noInterface=false);
+	InterfacePage *page() const;
 	void pushPage(InterfacePage *page);
 	InterfacePage *popPage();
 	void setSlide(double pos);
@@ -42,6 +44,7 @@ public:
 
 public slots:
 	void setCDStatus(bool indrive);
+	void setVolume(int volume);
 
 private:
 	DPtr<Interface> d;

@@ -35,11 +35,24 @@ public:
 		BIGFONT
 	};
 
+	enum Button
+	{
+		BUTTON_Return = 1,
+		BUTTON_Home,
+		BUTTON_Up = 5,
+		BUTTON_Ok,
+		BUTTON_Down
+	};
+
 	LCDDisplay();
 
 	void drawImage(const QImage &image, int x, int y, bool masked=false);
 	void drawText(const QString &text, int x, int y, FontType fontType=SMALLFONT, TextAlignment align=ALIGN_LEFT);
 	void fillRect(int x1, int y1, int x2, int y2, bool color);
+	/**
+	 * Returns the bounding width/height of a given string.
+	 */
+	QRect measureText(const QString &text, FontType fontType=SMALLFONT);
 	/**
 	 * Pops the clipping stack.
 	 */

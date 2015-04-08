@@ -32,6 +32,7 @@ protected:
 	void pushPage(InterfacePage *);
 
 protected slots:
+	void lcdButtonPressed(int button);
 	void mouseButtonPressed(Mouse::Button);
 
 private:

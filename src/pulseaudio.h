@@ -24,9 +24,6 @@ public slots:
 signals:
 	void volumeChanged(int value);
 
-protected slots:
-	void lcdButtonPressed(int button);
-
 private:
 	friend class PACallbacks;
 

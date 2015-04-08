@@ -32,6 +32,7 @@ public:
 	~Menu();
 
 	void draw(bool fullupdate);
+	void handleButton(int button);
 	AbstractMenuItemModel *model() const;
 	void mouseButtonPressed(Mouse::Button button);
 	void mouseMoved(qint8 x, qint8 y);

@@ -81,6 +81,23 @@ unsigned int Menu::getSelected() const
 	return (d->scroll + ITEM_SIZE/2) / ITEM_SIZE;
 }
 
+void Menu::handleButton(int button)
+{
+	switch(button)
+	{
+	default: break;
+	case LCDDisplay::BUTTON_Up:
+		d->scroll = qMax<int>(0, getSelected()-1)*ITEM_SIZE;
+		break;
+	case LCDDisplay::BUTTON_Down:
+		d->scroll = qMin<int>(d->model->count()-1, getSelected()+1)*ITEM_SIZE;
+		break;
+	case LCDDisplay::BUTTON_Ok:
+		emit itemSelected(d->model->item(getSelected()));
+		break;
+	}
+}
+
 AbstractMenuItemModel *Menu::model() const
 {
 	return d->model;

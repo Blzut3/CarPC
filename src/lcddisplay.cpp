@@ -143,8 +143,7 @@ void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, 
 	if(text.isEmpty())
 		return;
 
-	QFontMetrics metrics(d->font[fontType]);
-	const QRect boundingRect(metrics.boundingRect(text));
+	const QRect boundingRect(measureText(text, fontType));
 
 	const unsigned int width = boundingRect.width()+1;
 	const unsigned int height = d->font[fontType].pointSize();
@@ -161,7 +160,7 @@ void LCDDisplay::drawText(const QString &text, int x, int y, FontType fontType, 
 	{
 		default: break;
 		case ALIGN_RIGHT:
-			x -= width;
+			x -= width-1;
 			break;
 		case ALIGN_CENTER:
 			x -= width/2;
@@ -214,6 +213,12 @@ void LCDDisplay::makeDirty(unsigned short x1, unsigned short y1, unsigned short 
 
 	d->dirtyy1 = qMin(y1, d->dirtyy1);
 	d->dirtyy2 = qMax(y2, d->dirtyy2);
+}
+
+QRect LCDDisplay::measureText(const QString &text, FontType fontType)
+{
+	QFontMetrics metrics(d->font[fontType]);
+	return metrics.boundingRect(text);
 }
 
 void LCDDisplay::popClip()

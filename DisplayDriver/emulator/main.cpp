@@ -79,8 +79,8 @@ EmulatorWindow::EmulatorWindow() : d(new EmulatorWindowPrivate())
 		QLayout *side;
 		const char* slot;
 	} buttons[5] = {
-		{"Home", leftLayout, SLOT(homePressed())},
 		{"Ret", leftLayout, SLOT(returnPressed())},
+		{"Home", leftLayout, SLOT(homePressed())},
 		{"Up", rightLayout, SLOT(upPressed())},
 		{"OK", rightLayout, SLOT(okPressed())},
 		{"Down", rightLayout, SLOT(downPressed())}
@@ -125,7 +125,7 @@ int EmulatorWindow::gpiCode()
 
 void EmulatorWindow::homePressed()
 {
-	d->buttonCode = 1;
+	d->buttonCode = 2;
 }
 
 void EmulatorWindow::okPressed()
@@ -135,7 +135,7 @@ void EmulatorWindow::okPressed()
 
 void EmulatorWindow::returnPressed()
 {
-	d->buttonCode = 2;
+	d->buttonCode = 1;
 }
 
 void EmulatorWindow::upPressed()

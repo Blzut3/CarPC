@@ -68,9 +68,7 @@ PulseAudio::PulseAudio()
 	pa_threaded_mainloop_start(d->mainloop);
 	d->context = pa_context_new(pa_threaded_mainloop_get_api(d->mainloop), "carplayer Controller");
 	pa_context_set_state_callback(d->context, PACallbacks::contextNotify, this);
-	pa_context_connect(d->context, NULL, PA_CONTEXT_NOFLAGS, NULL);	
-
-	connect(&LCDDisplay::instance(), SIGNAL(buttonPressed(int)), SLOT(lcdButtonPressed(int)));
+	pa_context_connect(d->context, NULL, PA_CONTEXT_NOFLAGS, NULL);
 }
 
 PulseAudio::~PulseAudio()
@@ -78,14 +76,6 @@ PulseAudio::~PulseAudio()
 	pa_context_disconnect(d->context);
 	pa_threaded_mainloop_stop(d->mainloop);
 	pa_threaded_mainloop_free(d->mainloop);
-}
-
-void PulseAudio::lcdButtonPressed(int button)
-{
-	if(button == 5)
-		setVolume(5, true);
-	else if(button == 7)
-		setVolume(-5, true);
 }
 
 void PulseAudio::mouseButtonPressed(Mouse::Button button)
