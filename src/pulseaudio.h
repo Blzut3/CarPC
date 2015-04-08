@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dptr.h"
+#include "mouse.h"
 
 #include <QObject>
 
@@ -17,6 +18,7 @@ public:
 
 public slots:
 	void setVolume(int volume, bool relative);
+	void mouseButtonPressed(Mouse::Button button);
 
 protected slots:
 	void lcdButtonPressed(int button);

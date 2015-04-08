@@ -85,6 +85,14 @@ void PulseAudio::lcdButtonPressed(int button)
 		setVolume(-5, true);
 }
 
+void PulseAudio::mouseButtonPressed(Mouse::Button button)
+{
+	if(button == Mouse::BUTTON_SCROLLUP)
+		setVolume(5, true);
+	else if(button == Mouse::BUTTON_SCROLLDOWN)
+		setVolume(-5, true);
+}
+
 void PulseAudio::setVolume(int volume, bool relative)
 {
 	if(relative)

@@ -48,6 +48,8 @@ private:
 
 Mouse::Mouse(const QString &device)
 {
+	qRegisterMetaType<Mouse::Button>("Mouse::Button");
+
 	d->device.setFileName(device);
 	if(!d->device.open(QIODevice::ReadWrite|QIODevice::Unbuffered))
 		qDebug() << "Could not open mouse:" << device;
@@ -105,7 +107,7 @@ void Mouse::updateInput(const Mouse::Data &input)
 		}
 	}
 	if(input.scrollWheel > 0)
-		emit buttonPressed(BUTTON_SCROLLUP);
-	else if(input.scrollWheel < 0)
 		emit buttonPressed(BUTTON_SCROLLDOWN);
+	else if(input.scrollWheel < 0)
+		emit buttonPressed(BUTTON_SCROLLUP);
 }

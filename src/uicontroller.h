@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dptr.h"
+#include "mouse.h"
 
 #include <QObject>
 
@@ -29,6 +30,9 @@ protected:
 	void handleAnimation();
 	void start();
 	void pushPage(InterfacePage *);
+
+protected slots:
+	void mouseButtonPressed(Mouse::Button);
 
 private:
 	static QScopedPointer<UIController> staticInstance;

@@ -36,6 +36,7 @@ DPointeredNoCopy(UIController)
 UIController::UIController()
 {
 	connect(&LCDDisplay::instance(), SIGNAL(vsync()), SLOT(doAnimations()));
+	connect(&d->mouse, SIGNAL(buttonPressed(Mouse::Button)), SLOT(mouseButtonPressed(Mouse::Button)));
 
 	d->mainMenu = new Menu(QObject::tr("Main Menu"), this);
 	connect(d->mainMenu, SIGNAL(itemSelected(const Menu::Item *)), SLOT(handleSelection()));
@@ -108,6 +109,20 @@ void UIController::handlePageExit()
 void UIController::handleSelection()
 {
 	pushPage(d->playerPage);
+}
+
+#include "pulseaudio.h"
+void UIController::mouseButtonPressed(Mouse::Button button)
+{
+	qDebug() << button;
+	switch(button)
+	{
+		default: break;
+		case Mouse::BUTTON_SCROLLUP:
+		case Mouse::BUTTON_SCROLLDOWN:
+			PulseAudio::instance().mouseButtonPressed(button);
+			break;
+	}
 }
 
 void UIController::pushPage(InterfacePage *page)
