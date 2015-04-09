@@ -34,6 +34,7 @@ add_executable(carplayer
 	pulseaudio.cpp
 	uicontroller.cpp
 	dbus/device.cpp
+	interface/dialog.cpp
 	interface/interface.cpp
 	interface/mainmenumodel.cpp
 	interface/menu.cpp

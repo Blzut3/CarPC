@@ -72,11 +72,11 @@ LCDDisplay::LCDDisplay()
 	d->buttonRefresher.setInterval(1000/18);
 	d->buttonRefresher.start();
 
-	// Have backlight turn off after 2 seconds of inactivity.
+	// Have backlight turn off after 5 seconds of inactivity.
 	connect(&d->backlightTimeout, SIGNAL(timeout()), SLOT(sleepBacklight()));
 	d->bl = true;
 	d->backlightTimeout.setSingleShot(true);
-	d->backlightTimeout.setInterval(2000);
+	d->backlightTimeout.setInterval(5000);
 	d->backlightTimeout.start();
 }
 

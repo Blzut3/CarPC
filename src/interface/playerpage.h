@@ -17,6 +17,7 @@ public:
 	PlayerPage(QObject *parent=nullptr);
 	~PlayerPage();
 
+	void handleButton(int button);
 	void draw(bool fullupdate);
 	QString title() const;
 

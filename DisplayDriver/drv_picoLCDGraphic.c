@@ -324,10 +324,7 @@ void drv_pLG_blit(const unsigned char * const buffer,
     for(c = c0/64; c < (c1+63)/64;c++) {
 		for (r = r0/8; r < (r1+7)/8;r++) {
 			if(dirty[r][c])
-			{
-				fprintf(stderr, "Updating chip %d, %d\n", c, r);
 				drv_pLG_update_img(c, r);
-			}
 		}
 	}
 }

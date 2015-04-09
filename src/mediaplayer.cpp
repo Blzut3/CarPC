@@ -1,6 +1,5 @@
 #include "media.h"
 #include "mediaplayer.h"
-#include "lcddisplay.h"
 
 #include <unistd.h>
 #include <cstdlib>
@@ -94,8 +93,6 @@ MediaPlayer::MediaPlayer()
 
 	d->thread = new VLCThread(this);
 	d->thread->start();
-
-	connect(&LCDDisplay::instance(), SIGNAL(buttonPressed(int)), SLOT(buttonPressed(int)));
 }
 
 MediaPlayer::~MediaPlayer()
@@ -105,17 +102,6 @@ MediaPlayer::~MediaPlayer()
 
 	libvlc_media_player_release(d->mp);
 	libvlc_release(d->vlc);
-}
-
-void MediaPlayer::buttonPressed(int button)
-{
-	// Mute button
-	if(button != 6)
-		return;
-
-	d->vlcMutex.lock();
-	libvlc_media_player_pause(d->mp);
-	d->vlcMutex.unlock();
 }
 
 MediaMetaInfo MediaPlayer::checkFileForMedia(const QFileInfo &fi) const
@@ -143,6 +129,15 @@ MediaMetaInfo MediaPlayer::checkFileForMedia(const QFileInfo &fi) const
 
 	libvlc_media_release(media);
 	return inf;
+}
+
+void MediaPlayer::handleVolumeChanged(int volume)
+{
+	qDebug() << __PRETTY_FUNCTION__;
+	// Mute when volume goes to 0 and unmute when going above 0.
+	d->vlcMutex.lock();
+	libvlc_media_player_set_pause(d->mp, volume == 0);
+	d->vlcMutex.unlock();
 }
 
 Media *MediaPlayer::mediaObject() const
@@ -236,6 +231,14 @@ void MediaPlayer::stop()
 	}
 	d->vlcMutex.unlock();
 }
+
+void MediaPlayer::togglePause()
+{
+	d->vlcMutex.lock();
+	libvlc_media_player_pause(d->mp);
+	d->vlcMutex.unlock();
+}
+
 
 TimeCode MediaPlayer::trackTime() const
 {

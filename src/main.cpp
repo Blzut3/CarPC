@@ -28,6 +28,7 @@ int main(int argc, char* argv[])
 		LCDDisplay lcd;
 		MediaPlayer mp;
 		PulseAudio pa;
+		QObject::connect(&pa, SIGNAL(volumeChanged(int)), &mp, SLOT(handleVolumeChanged(int)));
 
 		Database db;
 		DBus dbus;

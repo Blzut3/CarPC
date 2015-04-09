@@ -60,6 +60,7 @@ public:
 
 	MediaMetaInfo checkFileForMedia(const QFileInfo &fi) const;
 	Media *mediaObject() const;
+	void togglePause();
 	TimeCode trackTime() const;
 
 	static inline MediaPlayer &instance() { return *staticPlayer; }
@@ -79,7 +80,7 @@ protected:
 	void setMediaObject(Media *mediaObject);
 
 protected slots:
-	void buttonPressed(int button);
+	void handleVolumeChanged(int volume);
 
 private:
 	friend class VLCThread;

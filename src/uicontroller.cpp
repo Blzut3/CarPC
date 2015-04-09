@@ -1,6 +1,7 @@
 #include "lcddisplay.h"
 #include "mouse.h"
 #include "uicontroller.h"
+#include "interface/dialog.h"
 #include "interface/interface.h"
 #include "interface/mainmenumodel.h"
 #include "interface/menu.h"
@@ -109,7 +110,10 @@ void UIController::handlePageExit()
 
 void UIController::handleSelection()
 {
-	pushPage(d->playerPage);
+	if(d->mainMenu->selected() == 1) //Bluetooth)
+		pushPage(new Dialog("Manage Bluetooth", "Function is disabled for demo", false, this));
+	else
+		pushPage(d->playerPage);
 }
 
 void UIController::lcdButtonPressed(int button)

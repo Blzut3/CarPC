@@ -38,14 +38,12 @@ public:
 	void mouseMoved(qint8 x, qint8 y);
 	void tick();
 	QString title() const;
+	unsigned int selected() const;
 	void setModel(AbstractMenuItemModel *model);
 
 signals:
 	void backedOut();
 	void itemSelected(const Menu::Item *item);
-
-protected:
-	unsigned int getSelected() const;
 
 private:
 	DPtr<Menu> d;

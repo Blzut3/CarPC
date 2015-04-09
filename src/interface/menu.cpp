@@ -71,12 +71,12 @@ void Menu::draw(bool)
 		display.drawText(label, INDEX_WIDTH+1, y-d->scroll);
 		y += 13;
 
-		if(i == getSelected())
+		if(i == selected())
 			display.drawText(label.left(1), INDEX_WIDTH/2, Interface::INFO_MARGINS+8, LCDDisplay::BIGFONT, LCDDisplay::ALIGN_CENTER);
 	}
 }
 
-unsigned int Menu::getSelected() const
+unsigned int Menu::selected() const
 {
 	return (d->scroll + ITEM_SIZE/2) / ITEM_SIZE;
 }
@@ -87,13 +87,13 @@ void Menu::handleButton(int button)
 	{
 	default: break;
 	case LCDDisplay::BUTTON_Up:
-		d->scroll = qMax<int>(0, getSelected()-1)*ITEM_SIZE;
+		d->scroll = qMax<int>(0, selected()-1)*ITEM_SIZE;
 		break;
 	case LCDDisplay::BUTTON_Down:
-		d->scroll = qMin<int>(d->model->count()-1, getSelected()+1)*ITEM_SIZE;
+		d->scroll = qMin<int>(d->model->count()-1, selected()+1)*ITEM_SIZE;
 		break;
 	case LCDDisplay::BUTTON_Ok:
-		emit itemSelected(d->model->item(getSelected()));
+		emit itemSelected(d->model->item(selected()));
 		break;
 	}
 }
@@ -120,12 +120,12 @@ void Menu::mouseMoved(qint8 x, qint8 y)
 	{
 		d->velocity = static_cast<int>(y*SENSITIVITY);
 		if(d->velocity != 0)
-			d->target = qMax<int>(0, getSelected() + (d->velocity > 0 ? 1 : -1));
+			d->target = qMax<int>(0, selected() + (d->velocity > 0 ? 1 : -1));
 	}
 	else
 	{
 		if(x > 0)
-			emit itemSelected(d->model->item(getSelected()));
+			emit itemSelected(d->model->item(selected()));
 		else
 			emit backedOut();
 	}
@@ -169,9 +169,9 @@ void Menu::tick()
 	if(d->velocity < 1)
 	{
 		for(unsigned int i = 0;d->scroll % ITEM_SIZE != 0 && i < 3;++i)
-			d->scroll += DetermineAutoScrollDirection(getSelected(), d->target, d->scroll);
+			d->scroll += DetermineAutoScrollDirection(selected(), d->target, d->scroll);
 
-		if(getSelected() == d->target)
+		if(selected() == d->target)
 			d->target = -1;
 	}
 
