@@ -4,6 +4,7 @@
 #include <QObject>
 
 class QString;
+class Media;
 
 class InterfacePage : public QObject
 {
@@ -45,6 +46,9 @@ public:
 public slots:
 	void setCDStatus(bool indrive);
 	void setVolume(int volume);
+
+protected slots:
+	void handleMediaChanged(Media*);
 
 private:
 	DPtr<Interface> d;

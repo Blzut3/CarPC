@@ -2,10 +2,13 @@
 #include "interface/menu.h"
 #include "lcddisplay.h"
 #include "dbus.h"
+#include "media.h"
+#include "mediaplayer.h"
 #include "pulseaudio.h"
 
 #include <QIcon>
 #include <QList>
+#include <QVariant>
 
 DClass<Interface>
 {
@@ -30,6 +33,7 @@ Interface::Interface(QObject *parent) : QObject(parent)
 
 	connect(&DBus::instance(), SIGNAL(cdStatusChanged(bool)), SLOT(setCDStatus(bool)));
 	connect(&PulseAudio::instance(), SIGNAL(volumeChanged(int)), SLOT(setVolume(int)));
+	connect(&MediaPlayer::instance(), SIGNAL(mediaChanged(Media*)), SLOT(handleMediaChanged(Media*)));
 }
 
 Interface::~Interface()
@@ -66,13 +70,29 @@ void Interface::draw(bool noInterface)
 			display.drawText(QString("%1").arg(PulseAudio::instance().volume()/5), 256, 0, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
 		}
 
+		MediaPlayer &mp = MediaPlayer::instance();
+
 		if(d->updateStatus)
 		{
 			display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS, LCDDisplay::WIDTH, LCDDisplay::HEIGHT-INFO_MARGINS, 1);
 			display.fillRect(0, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
 
-			display.drawText("Track 1", 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
-			display.drawText("0:01:32", 256, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
+			if(Media *media = mp.mediaObject())
+			{
+				display.drawText(media->getMeta(Media::TRACK).toString(), 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
+			}
+		}
+
+		// Update time stamp
+		static TimeCode tc;
+		TimeCode newtc = mp.mediaObject() ? mp.trackTime() : TimeCode();
+		if(newtc != tc || d->updateStatus)
+		{
+			QRect bounding(display.measureText(tc.toString()));
+			display.fillRect(LCDDisplay::WIDTH-bounding.width(), LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::WIDTH, LCDDisplay::HEIGHT, 0);
+			display.drawText(newtc.toString(), 256, LCDDisplay::HEIGHT-INFO_MARGINS+1, LCDDisplay::SMALLFONT, LCDDisplay::ALIGN_RIGHT);
+
+			tc = newtc;
 		}
 	}
 
@@ -107,6 +127,11 @@ void Interface::draw(bool noInterface)
 	}
 
 	d->updateIndicators = d->updateStatus = false;
+}
+
+void Interface::handleMediaChanged(Media *)
+{
+	d->updateStatus = true;
 }
 
 InterfacePage *Interface::page() const

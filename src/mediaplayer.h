@@ -11,6 +11,7 @@ class QUrl;
 class TimeCode
 {
 public:
+	TimeCode() : time(0) {}
 	TimeCode(unsigned int hour, unsigned int min, unsigned int sec)
 	{
 		time = (hour<<12)|((min&0x3F)<<6)|(sec&0x3F);
@@ -19,6 +20,21 @@ public:
 	inline unsigned int hours() const { return time>>12; }
 	inline unsigned int minutes() const { return (time>>6)&0x3F; }
 	inline unsigned int seconds() const { return time&0x3F; }
+
+	inline QString toString() const
+	{
+		return QString("%1:%2:%3")
+			.arg(hours(), 1, 10, QChar('0'))
+			.arg(minutes(), 2, 10, QChar('0'))
+			.arg(seconds(), 2, 10, QChar('0'));
+	}
+
+	inline bool operator==(const TimeCode other) const { return time == other.time; }
+	inline bool operator!=(const TimeCode other) const { return time != other.time; }
+	inline bool operator>(const TimeCode other) const { return time > other.time; }
+	inline bool operator>=(const TimeCode other) const { return time > other.time; }
+	inline bool operator<(const TimeCode other) const { return time < other.time; }
+	inline bool operator<=(const TimeCode other) const { return time <= other.time; }
 private:
 	unsigned int time;
 };
