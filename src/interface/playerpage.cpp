@@ -68,7 +68,9 @@ void PlayerPage::mediaChanged(Media *mediaObject)
 		connect(mediaObject, SIGNAL(metaChanged(Media::MetaInformation)), SLOT(updateMeta(Media::MetaInformation)));
 
 		d->metaUpdated = true;
-		d->location = mediaObject->getMeta(Media::LOCATION).toString();
+		d->location = mediaObject->getMeta(Media::ARTIST).toString();
+		if(d->location.isEmpty())
+			d->location = mediaObject->getMeta(Media::LOCATION).toString();
 		d->track = mediaObject->getMeta(Media::TRACK).toString();
 	}
 	else
@@ -76,6 +78,17 @@ void PlayerPage::mediaChanged(Media *mediaObject)
 		d->metaUpdated = true;
 		d->location = QString();
 		d->track = QString();
+	}
+}
+
+void PlayerPage::mouseMoved(int x, int y)
+{
+	if(qAbs(y) > 16)
+	{
+		if(y < 0)
+			MediaPlayer::instance().nextTrack();
+		else
+			MediaPlayer::instance().prevTrack();
 	}
 }
 
@@ -91,7 +104,10 @@ void PlayerPage::updateMeta(Media::MetaInformation meta)
 	{
 		default: break;
 		case Media::LOCATION:
-			d->location = d->mediaObject->getMeta(meta).toString();
+		case Media::ALBUM:
+			d->location = d->mediaObject->getMeta(Media::ALBUM).toString();
+			if(d->location.isEmpty())
+				d->location = d->mediaObject->getMeta(meta).toString();
 			break;
 		case Media::TRACK:
 			d->track = d->mediaObject->getMeta(meta).toString();

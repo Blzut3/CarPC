@@ -144,6 +144,15 @@ Media *MediaPlayer::mediaObject() const
 	return d->currentMediaObject;
 }
 
+void MediaPlayer::nextTrack()
+{
+	signalNextTrack();
+}
+void MediaPlayer::prevTrack()
+{
+	emit requestPreviousTrack();
+}
+
 void MediaPlayer::playMedia(const QUrl &url, const QString &options, quint64 start, quint64 end)
 {
 	d->vlcMutex.lock();
@@ -202,6 +211,7 @@ void MediaPlayer::setMediaObject(Media *mediaObject)
 		d->currentMediaObject->moveToThread(thread());
 		d->currentMediaObject->reference();
 		d->currentMediaObject->connect(this, SIGNAL(trackFinished()), SLOT(finish()));
+		d->currentMediaObject->connect(this, SIGNAL(requestPreviousTrack()), SLOT(previousTrack()));
 	}
 	emit mediaChanged(mediaObject);
 }

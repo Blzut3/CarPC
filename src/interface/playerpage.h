@@ -19,6 +19,7 @@ public:
 
 	void handleButton(int button);
 	void draw(bool fullupdate);
+	void mouseMoved(int x, int y);
 	QString title() const;
 
 protected slots:

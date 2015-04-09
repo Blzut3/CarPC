@@ -59,6 +59,10 @@ protected slots:
 	 */
 	virtual void starve();
 
+	// Probably don't actually want this, but since our media object are
+	// currently multitrack, this will signal the desire to go back.
+	virtual void previousTrack() {}
+
 private:
 	DPtr<Media> d;
 };

@@ -6,6 +6,7 @@
 #include "mediaplayer.h"
 #include "pulseaudio.h"
 
+#include <QDebug>
 #include <QIcon>
 #include <QList>
 #include <QVariant>
@@ -33,7 +34,8 @@ Interface::Interface(QObject *parent) : QObject(parent)
 
 	connect(&DBus::instance(), SIGNAL(cdStatusChanged(bool)), SLOT(setCDStatus(bool)));
 	connect(&PulseAudio::instance(), SIGNAL(volumeChanged(int)), SLOT(setVolume(int)));
-	connect(&MediaPlayer::instance(), SIGNAL(mediaChanged(Media*)), SLOT(handleMediaChanged(Media*)));
+	connect(&MediaPlayer::instance(), SIGNAL(mediaChanged(Media*)), SLOT(handleMediaChanged()));
+	connect(&MediaPlayer::instance(), SIGNAL(trackFinished()), SLOT(handleMediaChanged()));
 }
 
 Interface::~Interface()
@@ -79,6 +81,7 @@ void Interface::draw(bool noInterface)
 
 			if(Media *media = mp.mediaObject())
 			{
+				qDebug() << __PRETTY_FUNCTION__;
 				display.drawText(media->getMeta(Media::TRACK).toString(), 0, LCDDisplay::HEIGHT-INFO_MARGINS+1);
 			}
 		}
@@ -129,7 +132,7 @@ void Interface::draw(bool noInterface)
 	d->updateIndicators = d->updateStatus = false;
 }
 
-void Interface::handleMediaChanged(Media *)
+void Interface::handleMediaChanged()
 {
 	d->updateStatus = true;
 }

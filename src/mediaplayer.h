@@ -62,6 +62,8 @@ public:
 	Media *mediaObject() const;
 	void togglePause();
 	TimeCode trackTime() const;
+	void nextTrack();
+	void prevTrack();
 
 	static inline MediaPlayer &instance() { return *staticPlayer; }
 
@@ -71,6 +73,7 @@ public slots:
 signals:
 	void mediaChanged(Media *mediaObject);
 	void trackFinished();
+	void requestPreviousTrack();
 
 protected:
 	friend class Media;

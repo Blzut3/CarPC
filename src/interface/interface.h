@@ -48,7 +48,7 @@ public slots:
 	void setVolume(int volume);
 
 protected slots:
-	void handleMediaChanged(Media*);
+	void handleMediaChanged();
 
 private:
 	DPtr<Interface> d;

@@ -200,3 +200,12 @@ void FSMedia::play()
 		d->cacheMutex.unlock();
 	}
 }
+
+void FSMedia::previousTrack()
+{
+	if(--d->pos < 0)
+		d->pos = d->media.size()-1;
+	d->cached = d->pos-1;
+	checkCache();
+	play();
+}

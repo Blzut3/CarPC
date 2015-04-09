@@ -37,6 +37,7 @@ public slots:
 
 protected slots:
 	void finish();
+	void previousTrack();
 
 private:
 	friend class FSScanner;
