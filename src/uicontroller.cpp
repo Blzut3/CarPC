@@ -4,6 +4,7 @@
 #include "interface/dialog.h"
 #include "interface/interface.h"
 #include "interface/mainmenumodel.h"
+#include "interface/mediamodel.h"
 #include "interface/menu.h"
 #include "interface/menumodel.h"
 #include "interface/playerpage.h"
@@ -26,6 +27,7 @@ DClass<UIController>
 
 	Interface interface;
 	Menu *mainMenu;
+	Menu *mediaMenu;
 	PlayerPage *playerPage;
 	Mouse mouse;
 
@@ -40,13 +42,17 @@ UIController::UIController()
 	connect(&LCDDisplay::instance(), SIGNAL(buttonPressed(int)), SLOT(lcdButtonPressed(int)));
 	connect(&d->mouse, SIGNAL(buttonPressed(Mouse::Button)), SLOT(mouseButtonPressed(Mouse::Button)));
 
-	d->mainMenu = new Menu(QObject::tr("Main Menu"), this);
+	d->mainMenu = new Menu(tr("Main Menu"), this);
 	connect(d->mainMenu, SIGNAL(itemSelected(const Menu::Item *)), SLOT(handleSelection()));
 	connect(d->mainMenu, SIGNAL(backedOut()), SLOT(handlePageExit()));
 	MainMenuModel *model = new MainMenuModel();
 	d->mainMenu->setModel(model);
 
 	d->interface.pushPage(d->mainMenu);
+
+	MediaModel *mediaModel = new MediaModel();
+	d->mediaMenu = new Menu(tr("Select Device"), this);
+	d->mediaMenu->setModel(mediaModel);
 
 	d->playerPage = new PlayerPage(this);
 	//d->interface.pushPage(d->playerPage);
@@ -58,12 +64,14 @@ void UIController::doAnimations()
 	{
 		if(d->mouse.hasMouseMoved())
 		{
-			quint8 x = d->mouse.axisRate(Mouse::AXIS_X);
-			quint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
-			d->mainMenu->mouseMoved(x, y);
+			qint8 x = d->mouse.axisRate(Mouse::AXIS_X);
+			qint8 y = d->mouse.axisRate(Mouse::AXIS_Y);
+			d->interface.page()->mouseMoved(x, y);
+			if(x < -16)
+				handlePageExit();
 			LCDDisplay::instance().wakeBacklight();
 		}
-		d->mainMenu->tick();
+		d->interface.page()->tick();
 	}
 	else
 	{
@@ -112,6 +120,8 @@ void UIController::handleSelection()
 {
 	if(d->mainMenu->selected() == 1) //Bluetooth)
 		pushPage(new Dialog("Manage Bluetooth", "Function is disabled for demo", false, this));
+	else if(d->mainMenu->selected() == 2)
+		pushPage(d->mediaMenu);
 	else
 		pushPage(d->playerPage);
 }

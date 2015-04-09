@@ -133,7 +133,6 @@ MediaMetaInfo MediaPlayer::checkFileForMedia(const QFileInfo &fi) const
 
 void MediaPlayer::handleVolumeChanged(int volume)
 {
-	qDebug() << __PRETTY_FUNCTION__;
 	// Mute when volume goes to 0 and unmute when going above 0.
 	d->vlcMutex.lock();
 	libvlc_media_player_set_pause(d->mp, volume == 0);

@@ -3,7 +3,9 @@
 #include "dptr.h"
 
 #include <QObject>
+#include <QtContainerFwd>
 
+class MediaDevice;
 class QDBusObjectPath;
 
 class DBus : public QObject
@@ -15,6 +17,7 @@ public:
 	~DBus();
 
 	bool cdInDrive() const;
+	QList<MediaDevice *> activeDevices() const;
 
 	static DBus &instance() { return *staticInstance; }
 
@@ -25,6 +28,7 @@ public slots:
 
 signals:
 	void cdStatusChanged(bool indrive);
+	void newDevice(MediaDevice *device);
 
 private:
 	DPtr<DBus> d;

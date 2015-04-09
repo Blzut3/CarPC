@@ -47,7 +47,7 @@ public slots:
 	void remove();
 
 signals:
-	void removed();
+	void removed(MediaDevice *);
 
 private:
 	bool mountFileSystem();

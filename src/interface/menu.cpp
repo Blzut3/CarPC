@@ -112,7 +112,7 @@ void Menu::mouseButtonPressed(Mouse::Button button)
 {
 }
 
-void Menu::mouseMoved(qint8 x, qint8 y)
+void Menu::mouseMoved(int x, int y)
 {
 	static const double SENSITIVITY = 0.8;
 
@@ -126,8 +126,6 @@ void Menu::mouseMoved(qint8 x, qint8 y)
 	{
 		if(x > 0)
 			emit itemSelected(d->model->item(selected()));
-		else
-			emit backedOut();
 	}
 }
 
@@ -143,6 +141,9 @@ void Menu::setModel(AbstractMenuItemModel *model)
 
 	model->setParent(this);
 	d->model = model;
+
+	updateContents();
+	connect(model, SIGNAL(modelUpdated()), SLOT(updateContents()));
 }
 
 static inline int DetermineAutoScrollDirection(unsigned int selected, int target, int scroll)
@@ -155,6 +156,9 @@ static inline int DetermineAutoScrollDirection(unsigned int selected, int target
 }
 void Menu::tick()
 {
+	if(model()->count() == 0)
+		return;
+
 	bool negVelocity = d->velocity < 0;
 	d->velocity = qAbs(d->velocity);
 	d->scroll += (negVelocity ? -1 : 1)*qMin(d->velocity, 10);
@@ -177,4 +181,15 @@ void Menu::tick()
 
 	if(negVelocity)
 		d->velocity *= -1;
+}
+
+void Menu::updateContents()
+{
+	if(selected() >= d->model->count())
+	{
+		if(d->model->count() == 0)
+			d->scroll = 0;
+		else
+			d->scroll = d->model->count()*ITEM_SIZE;
+	}
 }

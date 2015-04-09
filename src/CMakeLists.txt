@@ -37,6 +37,7 @@ add_executable(carplayer
 	interface/dialog.cpp
 	interface/interface.cpp
 	interface/mainmenumodel.cpp
+	interface/mediamodel.cpp
 	interface/menu.cpp
 	interface/menumodel.cpp
 	interface/playerpage.cpp

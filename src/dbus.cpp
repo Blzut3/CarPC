@@ -59,6 +59,14 @@ DBus::~DBus()
 		dev->remove();
 }
 
+QList<MediaDevice *> DBus::activeDevices() const
+{
+	QList<MediaDevice *> ret;
+	for(MediaDevice *dev : d->activeDevices)
+		ret.append(dev);
+	return ret;
+}
+
 bool DBus::cdInDrive() const
 {
 	return d->cdStatus > 0;
@@ -112,7 +120,10 @@ bool DBus::deviceAdded(const QDBusObjectPath &device)
 	}
 
 	if(dev)
+	{
 		d->activeDevices.insert(device.path(), dev);
+		emit newDevice(dev);
+	}
 
 	if(retOptical)
 		d->opticalSet.insert(device.path());

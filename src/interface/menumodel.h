@@ -14,10 +14,15 @@ public:
 
 	virtual unsigned int count() const=0;
 	virtual Menu::Item *item(unsigned int row) const=0;
+
+signals:
+	void modelUpdated();
 };
 
 class BasicMenuModel : public AbstractMenuItemModel
 {
+	Q_OBJECT
+
 public:
 	using AbstractMenuItemModel::AbstractMenuItemModel;
 	~BasicMenuModel();

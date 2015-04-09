@@ -2,7 +2,7 @@
 
 #include <QScopedPointer>
 
-enum { ITEM_PLAYMUSIC, ITEM_BLUETOOTH, ITEM_SETTINGS, NUM_FIXED_ITEMS };
+enum { ITEM_NOWPLAYING, ITEM_BLUETOOTH, ITEM_SELECT, NUM_FIXED_ITEMS };
 
 DClass<MainMenuModel>
 {
@@ -13,9 +13,9 @@ DPointeredNoCopy(MainMenuModel)
 
 MainMenuModel::MainMenuModel(QObject *parent) : AbstractMenuItemModel(parent)
 {
-	d->fixedItems[ITEM_PLAYMUSIC].reset(new Menu::Item("Play Music"));
+	d->fixedItems[ITEM_NOWPLAYING].reset(new Menu::Item("Now Playing"));
 	d->fixedItems[ITEM_BLUETOOTH].reset(new Menu::Item("Manage Bluetooth"));
-	d->fixedItems[ITEM_SETTINGS].reset(new Menu::Item("Settings"));
+	d->fixedItems[ITEM_SELECT].reset(new Menu::Item("Select Track"));
 }
 
 MainMenuModel::~MainMenuModel()

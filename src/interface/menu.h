@@ -35,7 +35,7 @@ public:
 	void handleButton(int button);
 	AbstractMenuItemModel *model() const;
 	void mouseButtonPressed(Mouse::Button button);
-	void mouseMoved(qint8 x, qint8 y);
+	void mouseMoved(int x, int y);
 	void tick();
 	QString title() const;
 	unsigned int selected() const;
@@ -44,6 +44,9 @@ public:
 signals:
 	void backedOut();
 	void itemSelected(const Menu::Item *item);
+
+protected slots:
+	void updateContents();
 
 private:
 	DPtr<Menu> d;

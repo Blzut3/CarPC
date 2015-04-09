@@ -29,7 +29,7 @@ public:
 	{
 		PulseAudio * const pa = reinterpret_cast<PulseAudio*>(userdata);
 
-		qDebug() << "contextNotify" << pa_context_get_state(pa->d->context);
+		//qDebug() << "contextNotify" << pa_context_get_state(pa->d->context);
 
 		static bool gotSink = false;
 		if(!gotSink && pa_context_get_state(pa->d->context) == PA_CONTEXT_READY)
@@ -41,13 +41,13 @@ public:
 
 	static void contextSuccess(pa_context *c, int success, void *userdata)
 	{
-		qDebug() << "contextSuccess" << success;
+		//qDebug() << "contextSuccess" << success;
 	}
 
 	static void getSinkInfo(pa_context *c, const pa_sink_info *i, int eol, void *userdata)
 	{
 		if(i == NULL) return;
-		qDebug() << "getSinkInfo" << i;
+		//qDebug() << "getSinkInfo" << i;
 
 		PulseAudio * const pa = reinterpret_cast<PulseAudio*>(userdata);
 		pa->d->channels = i->sample_spec.channels;
@@ -106,7 +106,7 @@ void PulseAudio::setVolume(int volume, bool relative)
 	if(!d->channels)
 		return;
 
-	qDebug() << "Setting volume to" << d->volume << d->channels;
+	//qDebug() << "Setting volume to" << d->volume << d->channels;
 	pa_cvolume paVolume;
 	pa_cvolume_set(pa_cvolume_init(&paVolume), d->channels, pa_sw_volume_from_linear(static_cast<double>(d->volume)/200.0));
 	pa_context_set_sink_volume_by_index(d->context, 0, &paVolume, PACallbacks::contextSuccess, this);

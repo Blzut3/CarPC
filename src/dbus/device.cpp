@@ -169,13 +169,13 @@ void MediaDevice::reference(const QObject *referencer, const char* callback)
 		return;
 
 	d->references.insert(referencer, callback);
-	referencer->connect(this, SIGNAL(removed()), callback);
+	referencer->connect(this, SIGNAL(removed(MediaDevice *)), callback);
 }
 
 void MediaDevice::release(const QObject *referencer)
 {
 	d->refLock.lock();
-	disconnect(SIGNAL(removed()), referencer, d->references[referencer].toAscii());
+	disconnect(SIGNAL(removed(MediaDevice *)), referencer, d->references[referencer].toAscii());
 	d->references.remove(referencer);
 
 	if(d->references.size() == 0)
@@ -201,7 +201,7 @@ void MediaDevice::remove()
 	else
 	{
 		d->refLock.unlock();
-		emit removed();
+		emit removed(this);
 	}
 }
 
